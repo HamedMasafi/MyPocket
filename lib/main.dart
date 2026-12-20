@@ -1,3 +1,4 @@
+import 'screens/family_screen.dart';
 import 'screens/accounts_screen.dart';
 import 'services/persian_calendar.dart';
 import 'package:flutter/material.dart';
@@ -149,6 +150,13 @@ class _LedgerScreenState extends State<LedgerScreen> {
               )),
               icon: const Icon(Icons.account_balance_wallet_outlined),
               label: const Text('مدیریت حساب‌ها'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const FamilyScreen(),
+              )),
+              icon: const Icon(Icons.family_restroom),
+              label: const Text('اعضای خانواده'),
             ),
             const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('تراکنش‌ها')),
             if (sorted.isEmpty) const Text('هنوز تراکنشی ثبت نشده است.'),
