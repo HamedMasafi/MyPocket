@@ -1,0 +1,101 @@
+import 'dart:convert';
+import 'package:shamsi_date/shamsi_date.dart';
+import 'package:flutter/services.dart';
+
+class SmsMatch {
+  final String bankId;
+  final String kind;
+  final int amount;
+  final String unit;
+  final String? balance;
+  final String? card;
+  final String? date;
+  final String? time;
+  final DateTime? transactionDate;
+
+  const SmsMatch(this.bankId, this.kind, this.amount, this.unit,
+      {this.balance, this.card, this.date, this.time, this.transactionDate});
+}
+
+String normalizeSmsDigits(String text) {
+  const fa = '۰۱۲۳۴۵۶۷۸۹';
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  var result = text;
+  for (var i = 0; i < 10; i++) {
+    result = result.replaceAll(fa[i], '$i').replaceAll(ar[i], '$i');
+  }
+  return result;
+}
+
+class SmsPatterns {
+  final List<Map<String, dynamic>> banks;
+  const SmsPatterns(this.banks);
+
+  static Future<SmsPatterns> load() async {
+    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final paths = manifest.listAssets().where((p) =>
+      p.startsWith('assets/sms_patterns/') && p.endsWith('.json')).toList()..sort();
+    final banks = <Map<String, dynamic>>[];
+    for (final path in paths) {
+      final bank = jsonDecode(await rootBundle.loadString(path)) as Map<String, dynamic>;
+      if (bank['bankId'] is! String || bank['rules'] is! List) {
+        throw FormatException('Invalid SMS pattern file: $path');
+      }
+      banks.add(bank);
+    }
+    return SmsPatterns(banks);
+  }
+
+  List<SmsMatch> parse(String message) {
+    final normalized = normalizeSmsDigits(message).replaceAll('\\', '\n');
+    final matches = <SmsMatch>[];
+    for (final bank in banks) {
+      for (final rule in bank['rules'] as List) {
+        final kind = rule['kind'];
+        final unit = rule['unit'];
+        if ((kind != 'income' && kind != 'expense') ||
+            (unit != 'rial' && unit != 'toman')) continue;
+        final match = RegExp(rule['pattern'] as String).firstMatch(normalized);
+        if (match == null) continue;
+        String? field(String name) {
+          if (!match.groupNames.contains(name)) return null;
+          return match.namedGroup(name);
+        }
+        String? extract(String name) {
+          final pattern = rule[name + 'Pattern'];
+          if (pattern is! String) return field(name);
+          return RegExp(pattern).firstMatch(normalized)?.group(1);
+        }
+        final date = extract('date');
+        final time = extract('time');
+        final transactionDate = parseSmsJalali(date, time);
+        final amount = int.tryParse((field('amount') ?? '')
+            .replaceAll(',', '').replaceAll('٬', ''));
+        if (amount == null || amount <= 0) continue;
+        matches.add(SmsMatch(bank['bankId'] as String, kind as String,
+            amount, unit as String, balance: extract('balance'),
+            card: extract('card'), date: date, time: time,
+            transactionDate: transactionDate));
+      }
+    }
+    return matches;
+  }
+}
+
+// A missing or invalid date/time stays unconfirmed instead of using receipt time.
+DateTime? parseSmsJalali(String? date, String? time) {
+  if (date == null || time == null) return null;
+  final d = RegExp(r'^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$')
+      .firstMatch(date);
+  final t = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(time);
+  if (d == null || t == null) return null;
+  final hour = int.parse(t.group(1)!);
+  final minute = int.parse(t.group(2)!);
+  if (hour > 23 || minute > 59) return null;
+  try {
+    return Jalali(int.parse(d.group(1)!), int.parse(d.group(2)!),
+        int.parse(d.group(3)!), hour, minute).toDateTime();
+  } on DateException {
+    return null;
+  }
+}

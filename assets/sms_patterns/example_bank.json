@@ -1,0 +1,16 @@
+{
+  "bankId": "example",
+  "bankName": "بانک فرضی",
+  "rules": [
+    {
+      "kind": "expense",
+      "pattern": "برداشت\\s*[:：]\\s*(?<amount>[0-9۰-۹٠-٩,٬]+)\\s*ریال",
+      "unit": "rial"
+    },
+    {
+      "kind": "income",
+      "pattern": "واریز\\s*[:：]\\s*(?<amount>[0-9۰-۹٠-٩,٬]+)\\s*ریال",
+      "unit": "rial"
+    }
+  ]
+}
