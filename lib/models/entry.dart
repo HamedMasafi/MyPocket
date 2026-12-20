@@ -7,6 +7,9 @@ class Entry {
   final String category;
   final String note;
   final DateTime date;
+  final String? sourceAccountId;
+  final String? destinationAccountId;
+  final List<String> memberIds;
 
   const Entry({
     required this.id,
@@ -15,19 +18,32 @@ class Entry {
     required this.category,
     required this.note,
     required this.date,
+    this.sourceAccountId,
+    this.destinationAccountId,
+    this.memberIds = const [],
   });
 
   Map<String, dynamic> toJson() => {
-    'id': id, 'kind': kind.name, 'amount': amount,
-    'category': category, 'note': note, 'date': date.toIso8601String(),
-  };
+        'id': id,
+        'kind': kind.name,
+        'amount': amount,
+        'category': category,
+        'note': note,
+        'date': date.toIso8601String(),
+        'sourceAccountId': sourceAccountId,
+        'destinationAccountId': destinationAccountId,
+        'memberIds': memberIds,
+      };
 
   factory Entry.fromJson(Map<String, dynamic> json) => Entry(
-    id: json['id'] as String,
-    kind: EntryKind.values.byName(json['kind'] as String),
-    amount: json['amount'] as int,
-    category: json['category'] as String,
-    note: json['note'] as String,
-    date: DateTime.parse(json['date'] as String),
-  );
+        id: json['id'] as String,
+        kind: EntryKind.values.byName(json['kind'] as String),
+        amount: json['amount'] as int,
+        category: json['category'] as String,
+        note: json['note'] as String,
+        date: DateTime.parse(json['date'] as String),
+        sourceAccountId: json['sourceAccountId'] as String?,
+        destinationAccountId: json['destinationAccountId'] as String?,
+        memberIds: (json['memberIds'] as List?)?.cast<String>() ?? const [],
+      );
 }

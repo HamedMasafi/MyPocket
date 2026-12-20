@@ -1,0 +1,394 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:shamsi_date/shamsi_date.dart';
+import '../models/finance_account.dart';
+import '../models/family_member.dart';
+import 'accounts_screen.dart' show accountIcons;
+
+String accountPath(FinanceAccount account, List<FinanceAccount> accounts) {
+  final names = <String>[account.name];
+  final seen = <String>{account.id};
+  var parent = account.parentId;
+  while (parent != null && seen.add(parent)) {
+    final matches = accounts.where((a) => a.id == parent);
+    if (matches.isEmpty) break;
+    final a = matches.first;
+    names.insert(0, a.name);
+    parent = a.parentId;
+  }
+  return names.join(' / ');
+}
+
+class AccountPicker extends StatelessWidget {
+  final List<FinanceAccount> accounts;
+  final String? selected;
+  final String title;
+  const AccountPicker(
+      {super.key,
+      required this.accounts,
+      required this.selected,
+      required this.title});
+
+  Widget node(BuildContext context, FinanceAccount account) {
+    final children = accounts.where((a) => a.parentId == account.id).toList();
+    final select = IconButton(
+      tooltip: 'انتخاب',
+      icon: Icon(selected == account.id
+          ? Icons.radio_button_checked
+          : Icons.radio_button_off),
+      onPressed: () => Navigator.pop(context, account.id),
+    );
+    final icon = Icon(accountIcons[account.icon] ?? Icons.folder_outlined);
+    if (children.isEmpty) {
+      return ListTile(
+          leading: icon,
+          title: Text(account.name),
+          trailing: select,
+          onTap: () => Navigator.pop(context, account.id));
+    }
+    return ExpansionTile(
+      leading: icon,
+      title: Text(account.name),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        select,
+        const Icon(Icons.expand_more),
+      ]),
+      childrenPadding: const EdgeInsetsDirectional.only(start: 16),
+      children: [for (final child in children) node(context, child)],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+            width: 440,
+            height: 420,
+            child: ListView(children: [
+              for (final root in accounts.where((a) => a.isRoot))
+                node(context, root),
+            ])),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف'))
+        ],
+      );
+}
+
+class MembersPicker extends StatefulWidget {
+  final List<FamilyMember> members;
+  final Set<String> selected;
+  const MembersPicker(
+      {super.key, required this.members, required this.selected});
+  @override
+  State<MembersPicker> createState() => _MembersPickerState();
+}
+
+class _MembersPickerState extends State<MembersPicker> {
+  late final Set<String> selected = {...widget.selected};
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('انتخاب اعضای خانواده'),
+        content: SizedBox(
+            width: 360,
+            child: widget.members.isEmpty
+                ? const Text('ابتدا از صفحهٔ اول اعضای خانواده را تعریف کنید.')
+                : ListView(shrinkWrap: true, children: [
+                    for (final member in widget.members)
+                      CheckboxListTile(
+                          title: Text(member.name),
+                          value: selected.contains(member.id),
+                          onChanged: (v) => setState(() {
+                                if (v == true) {
+                                  selected.add(member.id);
+                                } else {
+                                  selected.remove(member.id);
+                                }
+                              })),
+                  ])),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, selected),
+              child: const Text('تأیید')),
+        ],
+      );
+}
+
+class JalaliTumbler extends StatefulWidget {
+  final DateTime initial;
+  const JalaliTumbler({super.key, required this.initial});
+  @override
+  State<JalaliTumbler> createState() => _JalaliTumblerState();
+}
+
+class _JalaliTumblerState extends State<JalaliTumbler> {
+  late int year, month, day, hour, minute;
+  static const firstYear = 1200;
+  static const lastYear = 1600;
+  static const months = [
+    'فروردین',
+    'اردیبهشت',
+    'خرداد',
+    'تیر',
+    'مرداد',
+    'شهریور',
+    'مهر',
+    'آبان',
+    'آذر',
+    'دی',
+    'بهمن',
+    'اسفند',
+  ];
+  @override
+  void initState() {
+    super.initState();
+    final j = Jalali.fromDateTime(widget.initial);
+    year = j.year.clamp(firstYear, lastYear);
+    month = j.month;
+    day = j.day;
+    hour = widget.initial.hour;
+    minute = widget.initial.minute;
+  }
+
+  int get days => Jalali(year, month, 1).monthLength;
+
+  Widget wheel(String key, int index, int count, String Function(int) label,
+          ValueChanged<int> changed) =>
+      Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(key),
+        SizedBox(
+            height: 160,
+            child: TumblerWheel(
+              key: ValueKey(key + (key == 'روز' ? '-$year-$month' : '')),
+              index: index,
+              count: count,
+              label: label,
+              changed: changed,
+            )),
+      ]));
+
+  void updateDate(VoidCallback change) {
+    setState(() {
+      change();
+      if (day > days) day = days;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('تاریخ و زمان شمسی'),
+        content: SizedBox(
+            width: 460,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                wheel('روز', day - 1, days, (i) => '${i + 1}',
+                    (i) => setState(() => day = i + 1)),
+                wheel('ماه', month - 1, 12, (i) => months[i],
+                    (i) => updateDate(() => month = i + 1)),
+                wheel(
+                    'سال',
+                    year - firstYear,
+                    lastYear - firstYear + 1,
+                    (i) => (firstYear + i).toString(),
+                    (i) => updateDate(() => year = firstYear + i)),
+              ]),
+              Row(children: [
+                wheel('ساعت', hour, 24, (i) => i.toString().padLeft(2, '0'),
+                    (i) => setState(() => hour = i)),
+                wheel('دقیقه', minute, 60, (i) => i.toString().padLeft(2, '0'),
+                    (i) => setState(() => minute = i)),
+              ]),
+            ])),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف')),
+          FilledButton(
+              onPressed: () {
+                final g = Jalali(year, month, day).toDateTime();
+                Navigator.pop(
+                    context, DateTime(g.year, g.month, g.day, hour, minute));
+              },
+              child: const Text('تأیید')),
+        ],
+      );
+}
+
+class TumblerWheel extends StatefulWidget {
+  final int index;
+  final int count;
+  final String Function(int) label;
+  final ValueChanged<int> changed;
+  const TumblerWheel(
+      {super.key,
+      required this.index,
+      required this.count,
+      required this.label,
+      required this.changed});
+  @override
+  State<TumblerWheel> createState() => _TumblerWheelState();
+}
+
+class _TumblerWheelState extends State<TumblerWheel> {
+  late final FixedExtentScrollController controller =
+      FixedExtentScrollController(initialItem: widget.index);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => CupertinoPicker(
+        itemExtent: 36,
+        scrollController: controller,
+        onSelectedItemChanged: widget.changed,
+        children: [
+          for (var i = 0; i < widget.count; i++)
+            Center(child: Text(widget.label(i)))
+        ],
+      );
+}
+
+// Simple left-to-right calculator with immediate operations.
+class AmountCalculator extends StatefulWidget {
+  final int initial;
+  const AmountCalculator({super.key, required this.initial});
+  @override
+  State<AmountCalculator> createState() => _AmountCalculatorState();
+}
+
+class _AmountCalculatorState extends State<AmountCalculator> {
+  late String display = widget.initial.toString();
+  double? accumulator;
+  String? operation;
+  bool fresh = true;
+  String? error;
+
+  void evaluate() {
+    if (operation == null || accumulator == null) return;
+    final n = double.tryParse(display) ?? 0;
+    final a = accumulator!;
+    if (operation == '÷' && n == 0) {
+      error = 'تقسیم بر صفر ممکن نیست';
+      return;
+    }
+    final result = switch (operation) {
+      '+' => a + n,
+      '−' => a - n,
+      '×' => a * n,
+      '÷' => a / n,
+      _ => n,
+    };
+    if (!result.isFinite || result.abs() > 9007199254740991) {
+      error = 'مبلغ بیش از حد بزرگ است';
+      return;
+    }
+    display = result == result.truncateToDouble()
+        ? result.toInt().toString()
+        : result.toString();
+    accumulator = null;
+    operation = null;
+    fresh = true;
+  }
+
+  void press(String key) {
+    setState(() {
+      error = null;
+      if (key == 'C') {
+        display = '0';
+        accumulator = null;
+        operation = null;
+        fresh = true;
+      } else if (key == '⌫') {
+        display =
+            display.length > 1 ? display.substring(0, display.length - 1) : '0';
+      } else if (key == '=') {
+        evaluate();
+      } else if (['+', '−', '×', '÷'].contains(key)) {
+        if (operation != null && !fresh) evaluate();
+        if (error != null) return;
+        accumulator = double.tryParse(display) ?? 0;
+        operation = key;
+        fresh = true;
+      } else {
+        if (fresh || display == '0') {
+          display = key;
+        } else if (display.length < 16) {
+          display += key;
+        }
+        fresh = false;
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('ماشین حساب · تومان'),
+        content: SizedBox(
+            width: 310,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(display,
+                          style: Theme.of(context).textTheme.headlineSmall))),
+              if (operation != null)
+                Text(accumulator.toString() + ' ' + operation!),
+              if (error != null) Text(error!),
+              for (final row in const [
+                ['C', '⌫', '÷', '×'],
+                ['7', '8', '9', '−'],
+                ['4', '5', '6', '+'],
+                ['1', '2', '3', '='],
+                ['0', '00'],
+              ])
+                Row(children: [
+                  for (final key in row)
+                    Expanded(
+                        child: Padding(
+                            padding: const EdgeInsets.all(2),
+                            child: OutlinedButton(
+                                onPressed: () {
+                                  if (key == '00') {
+                                    press('0');
+                                    press('0');
+                                  } else {
+                                    press(key);
+                                  }
+                                },
+                                child: Text(key)))),
+                ]),
+            ])),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف')),
+          FilledButton(
+              onPressed: () {
+                setState(() {
+                  error = null;
+                  evaluate();
+                });
+                final n = double.tryParse(display);
+                if (error == null &&
+                    n != null &&
+                    n.isFinite &&
+                    n >= 1 &&
+                    n <= 9007199254740991) {
+                  Navigator.pop(context, n.round());
+                } else if (error == null) {
+                  setState(() => error = 'مبلغ باید مثبت باشد');
+                }
+              },
+              child: const Text('استفاده از مبلغ')),
+        ],
+      );
+}

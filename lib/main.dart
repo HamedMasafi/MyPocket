@@ -1,3 +1,4 @@
+import 'screens/transaction_screen.dart';
 import 'screens/family_screen.dart';
 import 'screens/accounts_screen.dart';
 import 'services/persian_calendar.dart';
@@ -16,21 +17,21 @@ class MyPocketApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'MyPocket',
-    locale: const Locale('fa'),
-    supportedLocales: const [Locale('fa'), Locale('en')],
-    localizationsDelegates: const [
-      GlobalMaterialLocalizations.delegate,
-      GlobalWidgetsLocalizations.delegate,
-      GlobalCupertinoLocalizations.delegate,
-    ],
-    theme: ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff087f8c)),
-      useMaterial3: true,
-    ),
-    home: const LedgerScreen(),
-  );
+        debugShowCheckedModeBanner: false,
+        title: 'MyPocket',
+        locale: const Locale('fa'),
+        supportedLocales: const [Locale('fa'), Locale('en')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff087f8c)),
+          useMaterial3: true,
+        ),
+        home: const LedgerScreen(),
+      );
 }
 
 String digits(String value) {
@@ -66,10 +67,17 @@ class _LedgerScreenState extends State<LedgerScreen> {
     try {
       final result = await store.load();
       if (!mounted) return;
-      setState(() { entries = result; loading = false; error = null; });
+      setState(() {
+        entries = result;
+        loading = false;
+        error = null;
+      });
     } catch (_) {
       if (!mounted) return;
-      setState(() { loading = false; error = 'خواندن اطلاعات ناموفق بود'; });
+      setState(() {
+        loading = false;
+        error = 'خواندن اطلاعات ناموفق بود';
+      });
     }
   }
 
@@ -91,9 +99,27 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 
   Future<void> add() async {
-    final entry = await showDialog<Entry>(
-      context: context, builder: (_) => const EntryDialog(),
+    final kind = await showModalBottomSheet<EntryKind>(
+      context: context,
+      builder: (context) => SafeArea(
+          child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+              leading: const Icon(Icons.north_east),
+              title: const Text('پرداخت'),
+              onTap: () => Navigator.pop(context, EntryKind.expense)),
+          ListTile(
+              leading: const Icon(Icons.south_west),
+              title: const Text('دریافت'),
+              onTap: () => Navigator.pop(context, EntryKind.income)),
+        ],
+      )),
     );
+    if (!mounted || kind == null) return;
+    final entry = await Navigator.of(context).push<Entry>(MaterialPageRoute(
+      builder: (_) => TransactionScreen(kind: kind),
+    ));
     if (entry != null && mounted) await persist([...entries, entry]);
   }
 
@@ -103,8 +129,12 @@ class _LedgerScreenState extends State<LedgerScreen> {
       builder: (context) => AlertDialog(
         title: const Text('حذف تراکنش؟'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('حذف')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('انصراف')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('حذف')),
         ],
       ),
     );
@@ -115,121 +145,92 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final income = entries.where((e) => e.kind == EntryKind.income)
+    final income = entries
+        .where((e) => e.kind == EntryKind.income)
         .fold<int>(0, (a, e) => a + e.amount);
-    final expense = entries.where((e) => e.kind == EntryKind.expense)
+    final expense = entries
+        .where((e) => e.kind == EntryKind.expense)
         .fold<int>(0, (a, e) => a + e.amount);
     final sorted = [...entries]..sort((a, b) => b.date.compareTo(a.date));
     return Scaffold(
       appBar: AppBar(title: const Text('کیف پول من')),
-      floatingActionButton: loading || error != null ? null : FloatingActionButton.extended(
-        onPressed: busy ? null : add,
-        icon: const Icon(Icons.add), label: const Text('ثبت تراکنش'),
-      ),
-      body: loading ? const Center(child: CircularProgressIndicator())
-        : error != null ? Center(child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [Text(error!), TextButton(onPressed: load, child: const Text('تلاش دوباره'))],
-        ))
-        : ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          children: [
-            Card(child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('مانده کل'),
-                Text('${income - expense} تومان', style: Theme.of(context).textTheme.headlineMedium),
-                const SizedBox(height: 12),
-                Text('درآمد: $income تومان'),
-                Text('هزینه: $expense تومان'),
-              ]),
-            )),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const AccountsScreen(),
-              )),
-              icon: const Icon(Icons.account_balance_wallet_outlined),
-              label: const Text('مدیریت حساب‌ها'),
+      floatingActionButton: loading || error != null
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: busy ? null : add,
+              icon: const Icon(Icons.add),
+              label: const Text('ثبت تراکنش'),
             ),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const FamilyScreen(),
-              )),
-              icon: const Icon(Icons.family_restroom),
-              label: const Text('اعضای خانواده'),
-            ),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Text('تراکنش‌ها')),
-            if (sorted.isEmpty) const Text('هنوز تراکنشی ثبت نشده است.'),
-            for (final e in sorted)
-              ListTile(
-                leading: Icon(e.kind == EntryKind.income ? Icons.south_west : Icons.north_east),
-                title: Text(e.category),
-                subtitle: Text('${e.note}\n${formatJalali(e.date)}'),
-                isThreeLine: true,
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('${e.kind == EntryKind.income ? '+' : '-'}${e.amount}'),
-                  IconButton(onPressed: busy ? null : () => remove(e), icon: const Icon(Icons.delete_outline)),
-                ]),
-              ),
-          ],
-        ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : error != null
+              ? Center(
+                  child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(error!),
+                    TextButton(
+                        onPressed: load, child: const Text('تلاش دوباره'))
+                  ],
+                ))
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                  children: [
+                    Card(
+                        child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('مانده کل'),
+                            Text('${income - expense} تومان',
+                                style:
+                                    Theme.of(context).textTheme.headlineMedium),
+                            const SizedBox(height: 12),
+                            Text('درآمد: $income تومان'),
+                            Text('هزینه: $expense تومان'),
+                          ]),
+                    )),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const AccountsScreen(),
+                      )),
+                      icon: const Icon(Icons.account_balance_wallet_outlined),
+                      label: const Text('مدیریت حساب‌ها'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => const FamilyScreen(),
+                      )),
+                      icon: const Icon(Icons.family_restroom),
+                      label: const Text('اعضای خانواده'),
+                    ),
+                    const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Text('تراکنش‌ها')),
+                    if (sorted.isEmpty)
+                      const Text('هنوز تراکنشی ثبت نشده است.'),
+                    for (final e in sorted)
+                      ListTile(
+                        leading: Icon(e.kind == EntryKind.income
+                            ? Icons.south_west
+                            : Icons.north_east),
+                        title: Text(e.category),
+                        subtitle: Text('${e.note}\n${formatJalali(e.date)}'),
+                        isThreeLine: true,
+                        trailing:
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(
+                              '${e.kind == EntryKind.income ? '+' : '-'}${e.amount}'),
+                          IconButton(
+                              onPressed: busy ? null : () => remove(e),
+                              icon: const Icon(Icons.delete_outline)),
+                        ]),
+                      ),
+                  ],
+                ),
     );
   }
-}
-
-class EntryDialog extends StatefulWidget {
-  const EntryDialog({super.key});
-  @override
-  State<EntryDialog> createState() => _EntryDialogState();
-}
-
-class _EntryDialogState extends State<EntryDialog> {
-  final amount = TextEditingController();
-  final category = TextEditingController();
-  final note = TextEditingController();
-  EntryKind kind = EntryKind.expense;
-  String? error;
-
-  @override
-  void dispose() {
-    amount.dispose(); category.dispose(); note.dispose();
-    super.dispose();
-  }
-
-  void submit() {
-    final value = int.tryParse(digits(amount.text.trim()).replaceAll(',', '').replaceAll('٬', ''));
-    if (value == null || value <= 0 || category.text.trim().isEmpty) {
-      setState(() => error = 'مبلغ مثبت و دسته‌بندی را وارد کنید');
-      return;
-    }
-    final now = DateTime.now();
-    Navigator.pop(context, Entry(
-      id: now.microsecondsSinceEpoch.toString(), kind: kind, amount: value,
-      category: category.text.trim(), note: note.text.trim(), date: now,
-    ));
-  }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('تراکنش جدید'),
-    content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      DropdownButton<EntryKind>(
-        value: kind,
-        items: const [
-          DropdownMenuItem(value: EntryKind.expense, child: Text('هزینه')),
-          DropdownMenuItem(value: EntryKind.income, child: Text('درآمد')),
-        ],
-        onChanged: (v) { if (v != null) setState(() => kind = v); },
-      ),
-      TextField(controller: amount, keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: 'مبلغ به تومان')),
-      TextField(controller: category, decoration: const InputDecoration(labelText: 'دسته‌بندی')),
-      TextField(controller: note, decoration: const InputDecoration(labelText: 'یادداشت')),
-      if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-    ])),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('انصراف')),
-      FilledButton(onPressed: submit, child: const Text('ذخیره')),
-    ],
-  );
 }
