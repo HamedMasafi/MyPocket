@@ -98,6 +98,15 @@ class DashboardView extends StatelessWidget {
                   ),
                 ]),
               ),
+            const SizedBox(height: 12),
+            _ShareChart(
+              title:
+                  weekly ? 'سهم هزینه‌های این هفته' : 'سهم هزینه‌های این ماه',
+              items: [
+                for (final group in groups)
+                  (names[group.key] ?? group.key, group.value),
+              ],
+            ),
           ],
         ));
   }
@@ -145,6 +154,14 @@ class DashboardView extends StatelessWidget {
                   )),
                 ]),
               ),
+            const SizedBox(height: 12),
+            _ShareChart(
+              title: 'سهم مانده بانک‌ها',
+              items: [
+                for (final bank in banks) (bank.name, balances[bank.id] ?? 0),
+              ],
+              showExcluded: true,
+            ),
           ],
         ));
   }
@@ -214,25 +231,6 @@ class DashboardView extends StatelessWidget {
                       bankList(context),
                     ]);
                   }),
-                  const SizedBox(height: 20),
-                  _ShareChart(
-                    title: weekly
-                        ? 'سهم هزینه‌های این هفته'
-                        : 'سهم هزینه‌های این ماه',
-                    items: [
-                      for (final group in groups)
-                        (names[group.key] ?? group.key, group.value),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  _ShareChart(
-                    title: 'سهم مانده بانک‌ها',
-                    items: [
-                      for (final bank in banks)
-                        (bank.name, balances[bank.id] ?? 0),
-                    ],
-                    showExcluded: true,
-                  ),
                   const SizedBox(height: 20),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10, right: 4),
@@ -421,43 +419,39 @@ class _ShareChart extends StatelessWidget {
           ),
       ],
     );
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            PocketSectionTitle(title: title, icon: Icons.pie_chart_rounded),
-            const SizedBox(height: 16),
-            if (total == 0)
-              Text('داده مثبت برای نمایش نمودار وجود ندارد.',
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant))
-            else
-              LayoutBuilder(builder: (context, constraints) {
-                if (constraints.maxWidth >= 480) {
-                  return Row(children: [
-                    chart,
-                    const SizedBox(width: 24),
-                    Expanded(child: legend),
-                  ]);
-                }
-                return Column(children: [
-                  chart,
-                  const SizedBox(height: 12),
-                  legend,
-                ]);
-              }),
-            if (showExcluded && excluded) ...[
-              const SizedBox(height: 8),
-              Text('مانده‌های منفی در سهم نمودار محاسبه نمی‌شوند.',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ],
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(color: theme.colorScheme.outlineVariant),
+        const SizedBox(height: 8),
+        PocketSectionTitle(title: title, icon: Icons.pie_chart_rounded),
+        const SizedBox(height: 16),
+        if (total == 0)
+          Text('داده مثبت برای نمایش نمودار وجود ندارد.',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant))
+        else
+          LayoutBuilder(builder: (context, constraints) {
+            if (constraints.maxWidth >= 480) {
+              return Row(children: [
+                chart,
+                const SizedBox(width: 24),
+                Expanded(child: legend),
+              ]);
+            }
+            return Column(children: [
+              chart,
+              const SizedBox(height: 12),
+              legend,
+            ]);
+          }),
+        if (showExcluded && excluded) ...[
+          const SizedBox(height: 8),
+          Text('مانده‌های منفی در سهم نمودار محاسبه نمی‌شوند.',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+        ],
+      ],
     );
   }
 }
