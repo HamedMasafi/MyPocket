@@ -4,6 +4,7 @@ import 'services/theme_mode.dart';
 import 'services/pocket_theme.dart';
 import 'services/transaction_view.dart';
 import 'screens/dashboard_view.dart';
+import 'screens/pocket_navigation.dart';
 import 'services/bank_inbox.dart';
 import 'screens/bank_sms_screen.dart';
 import 'package:flutter/material.dart';
@@ -68,6 +69,7 @@ class _LedgerScreenState extends State<LedgerScreen>
   List<Entry> entries = [];
   List<FinanceAccount> accounts = [];
   List<FiscalYear> years = [];
+  PocketDestination destination = PocketDestination.home;
   bool loading = true, weekly = true, busy = false;
   String? error;
   Timer? smsTimer;
@@ -198,6 +200,12 @@ class _LedgerScreenState extends State<LedgerScreen>
     }
   }
 
+  void select(PocketDestination value) {
+    if (destination == value) return;
+    setState(() => destination = value);
+    if (value == PocketDestination.home) load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
@@ -209,29 +217,14 @@ class _LedgerScreenState extends State<LedgerScreen>
       ..sort((a, b) => b.value.compareTo(a.value));
     final names = {for (final a in accounts) a.id: a.name};
     final banks = accounts.where((a) => a.parentId == 'bank').toList();
-    return Scaffold(
+    final home = Scaffold(
       appBar: AppBar(
         title: const Row(mainAxisSize: MainAxisSize.min, children: [
           _BrandMark(),
           SizedBox(width: 10),
           Text('کیف پول من'),
         ]),
-        actions: [
-          IconButton(
-            tooltip: 'تنظیمات',
-            icon: const Icon(Icons.tune_rounded),
-            onPressed: () => open(const SettingsScreen()),
-          ),
-          const SizedBox(width: 8),
-        ],
       ),
-      floatingActionButton: loading || error != null
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: busy ? null : add,
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('ثبت تراکنش'),
-            ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : error != null
@@ -248,7 +241,7 @@ class _LedgerScreenState extends State<LedgerScreen>
                   },
                   weekly: weekly,
                   onPeriodChanged: (value) => setState(() => weekly = value),
-                  onTransactions: () => open(const TransactionsListScreen()),
+                  onTransactions: () => select(PocketDestination.transactions),
                   onSms: BankInbox.supported
                       ? () => open(const BankSmsScreen())
                       : null,
@@ -256,6 +249,17 @@ class _LedgerScreenState extends State<LedgerScreen>
                   pendingSms: pendingSms,
                   onRefresh: load,
                 ),
+    );
+    final page = switch (destination) {
+      PocketDestination.home => home,
+      PocketDestination.transactions => const TransactionsListScreen(),
+      PocketDestination.settings => const SettingsScreen(),
+    };
+    return PocketNavigation(
+      selected: destination,
+      onSelected: select,
+      onAdd: loading || busy || error != null ? null : add,
+      child: page,
     );
   }
 }

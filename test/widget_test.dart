@@ -14,10 +14,10 @@ void main() {
     });
     await tester.pumpWidget(const MyPocketApp());
     await tester.pumpAndSettle();
-    expect(find.text('کیف پول من'), findsOneWidget);
+    expect(find.text('کیف پول من'), findsWidgets);
     expect(find.text('درآمد و هزینه ماه'), findsOneWidget);
-    expect(find.byTooltip('تنظیمات'), findsOneWidget);
-    await tester.tap(find.byTooltip('تنظیمات'));
+    expect(find.text('تنظیمات'), findsOneWidget);
+    await tester.tap(find.text('تنظیمات'));
     await tester.pumpAndSettle();
     expect(find.text('سال‌های مالی'), findsOneWidget);
   });
