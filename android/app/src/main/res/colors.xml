@@ -1,0 +1,4 @@
+<!-- res/values/colors.xml -->
+<resources>
+    <color name="launch_background">#F5F3FA</color>
+</resources>
