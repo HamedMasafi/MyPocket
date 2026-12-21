@@ -1,3 +1,4 @@
+import 'import_bank_balances_screen.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import '../services/parmis_import.dart';
@@ -48,6 +49,14 @@ class _ParmisImportScreenState extends State<ParmisImportScreen> {
 
   Future<void> apply() async {
     if (plan == null) return;
+    var ready = plan!;
+    if (ready.accounts.any((a) => a.parentId == 'bank')) {
+      final reviewed = await Navigator.of(context).push<ParmisPlan>(
+          MaterialPageRoute(
+              builder: (_) => ImportBankBalancesScreen(plan: ready)));
+      if (reviewed == null || !mounted) return;
+      ready = reviewed;
+    }
     final confirm = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -66,7 +75,7 @@ class _ParmisImportScreenState extends State<ParmisImportScreen> {
     if (confirm != true || !mounted) return;
     setState(() => busy = true);
     try {
-      await importer.apply(plan!);
+      await importer.apply(ready);
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
       if (mounted) setState(() => error = 'ذخیره اطلاعات ناموفق بود.');
@@ -137,7 +146,7 @@ class _ParmisImportScreenState extends State<ParmisImportScreen> {
                   child: Text(warning)),
             FilledButton(
                 onPressed: busy ? null : apply,
-                child: const Text('تأیید و ورود')),
+                child: const Text('بررسی مانده بانک و ادامه')),
           ],
         ]),
       );

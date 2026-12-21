@@ -1,3 +1,4 @@
+import '../models/bank_observation.dart';
 import '../models/fiscal_year.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:shamsi_date/shamsi_date.dart';
@@ -18,9 +19,14 @@ class ParmisPlan {
   final List<String> warnings;
   final int smsCount;
   final List<FiscalYear> years;
+  final List<BankObservation> observations;
   const ParmisPlan(
       this.accounts, this.members, this.entries, this.warnings, this.smsCount,
-      {this.years = const []});
+      {this.years = const [], this.observations = const []});
+  ParmisPlan withBalances(
+          List<FiscalYear> updated, List<BankObservation> balances) =>
+      ParmisPlan(accounts, members, entries, warnings, smsCount,
+          years: updated, observations: balances);
 }
 
 class ParmisImporter {
@@ -101,6 +107,13 @@ class ParmisImporter {
         final appId = 'parmis-account-' + id.toString();
         final bank = banks[id];
         final person = persons[id];
+        if (bank != null) {
+          parentId = 'bank';
+          label = name;
+        } else if (person != null) {
+          parentId = 'people';
+          label = name;
+        }
         String? str(Object? v) => v?.toString();
         accounts.add(FinanceAccount(
           id: appId,
@@ -328,6 +341,6 @@ class ParmisImporter {
   Future<void> apply(ParmisPlan plan) async {
     // Import replaces the complete local dataset.
     await BackupService().replace(plan.accounts, plan.members, plan.entries,
-        years: plan.years, newDataset: true);
+        years: plan.years, observations: plan.observations, newDataset: true);
   }
 }

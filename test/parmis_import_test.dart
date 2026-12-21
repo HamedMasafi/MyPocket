@@ -1,3 +1,4 @@
+import 'package:mypocket/models/finance_account.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
@@ -53,6 +54,10 @@ void main() {
     expect(plan.entries, isNotEmpty);
     expect(plan.members, isNotEmpty);
     expect(plan.years, isNotEmpty);
+    final bankAccounts =
+        plan.accounts.where((a) => a.detailsKind == AccountDetailsKind.bank);
+    expect(bankAccounts, isNotEmpty);
+    expect(bankAccounts.every((a) => a.parentId == 'bank'), isTrue);
     expect(plan.entries.where((e) => e.fiscalYearId != null), isNotEmpty);
     final calendar = ParmisImporter().inspect(samplePath, ParmisUnit.rial,
         yearMode: ParmisYearMode.calendar);

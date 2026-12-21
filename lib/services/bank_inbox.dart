@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import '../models/entry.dart';
 import 'sms_patterns.dart';
 import 'bank_catalog.dart';
-import 'bank_catalog.dart';
 
 class BankMessage {
   final String id, sender;
