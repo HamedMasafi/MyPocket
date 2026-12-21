@@ -114,22 +114,41 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
             subtitle: 'از اطلاعات پشتیبان بگیرید یا اطلاعات قبلی را وارد کنید.',
             icon: Icons.folder_copy_rounded,
           ),
-          ListTile(
-              leading: const Icon(Icons.save_outlined),
-              title: const Text('پشتیبان‌گیری'),
-              onTap: busy ? null : backup),
-          ListTile(
-              leading: const Icon(Icons.restore),
-              title: const Text('بازگردانی پشتیبان'),
-              onTap: busy ? null : restore),
-          ListTile(
-              leading: const Icon(Icons.file_open_outlined),
-              title: const Text('ایمپورت از پارمیس'),
-              onTap: busy ? null : importParmis),
-          ListTile(
-              leading: const Icon(Icons.refresh),
-              title: const Text('بازنشانی داده‌ها'),
-              onTap: busy ? null : reset),
+          for (final item in <(IconData, String, String, VoidCallback)>[
+            (
+              Icons.save_rounded,
+              'پشتیبان‌گیری',
+              'ذخیره یک نسخه از اطلاعات',
+              backup
+            ),
+            (
+              Icons.restore_rounded,
+              'بازگردانی پشتیبان',
+              'جایگزینی اطلاعات از فایل پشتیبان',
+              restore
+            ),
+            (
+              Icons.file_open_rounded,
+              'ایمپورت از پارمیس',
+              'ورود اطلاعات از فایل پارمیس',
+              importParmis
+            ),
+            (
+              Icons.refresh_rounded,
+              'بازنشانی داده‌ها',
+              'پاک‌سازی اطلاعات برنامه',
+              reset
+            ),
+          ])
+            Card(
+              child: ListTile(
+                leading: PocketIcon(icon: item.$1),
+                title: Text(item.$2),
+                subtitle: Text(item.$3),
+                trailing: const Icon(Icons.chevron_left_rounded),
+                onTap: busy ? null : item.$4,
+              ),
+            ),
           if (busy) const LinearProgressIndicator(),
         ]),
       );

@@ -111,8 +111,8 @@ class _CardAlbumScreenState extends State<CardAlbumScreen> {
                                                   BorderRadius.circular(20),
                                               gradient: const LinearGradient(
                                                   colors: [
-                                                    Color(0xff075b68),
-                                                    Color(0xff183c66)
+                                                    Color(0xff5146b9),
+                                                    Color(0xff30266d)
                                                   ])),
                                           child: Padding(
                                               padding: const EdgeInsets.all(18),

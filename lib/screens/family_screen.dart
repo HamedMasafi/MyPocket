@@ -124,8 +124,8 @@ class _FamilyScreenState extends State<FamilyScreen> {
                             for (final member in members)
                               Card(
                                   child: ListTile(
-                                leading: const CircleAvatar(
-                                    child: Icon(Icons.person_outline)),
+                                leading: const PocketIcon(
+                                    icon: Icons.person_rounded),
                                 title: Text(member.name),
                                 trailing: PopupMenuButton<String>(
                                   enabled: !busy,

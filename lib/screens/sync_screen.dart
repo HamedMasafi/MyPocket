@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/sync_service.dart';
@@ -109,6 +110,11 @@ class _SyncScreenState extends State<SyncScreen> {
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('همگام‌سازی محلی')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        const PocketPageBanner(
+          title: 'همگام‌سازی دستگاه‌ها',
+          subtitle: 'دستگاه‌های آماده در شبکه محلی را انتخاب کنید.',
+          icon: Icons.sync_rounded,
+        ),
         const Text(
             'صفحه همگام‌سازی را در هر دو دستگاه روی شبکه مشترک باز کنید. انتقال محلی فعلاً رمزگذاری نشده است.'),
         if (ready) ...[
