@@ -30,8 +30,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         if: matrix.platform == 'android'
+        with:
+          packages: 'platform-tools'
 
       - name: Install Android tools
         if: matrix.platform == 'android'
