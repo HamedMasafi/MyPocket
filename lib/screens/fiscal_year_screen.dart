@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import '../data/entry_store.dart';
 import '../models/entry.dart';
 import 'opening_balances_screen.dart';
@@ -85,6 +86,11 @@ class _FiscalYearScreenState extends State<FiscalYearScreen> {
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.all(16), children: [
+                const PocketPageBanner(
+                  title: 'دوره‌های مالی',
+                  subtitle: 'سال مالی و مانده ابتدای بانک‌ها را مدیریت کنید.',
+                  icon: Icons.date_range_rounded,
+                ),
                 if (years.isEmpty) const Text('ابتدا یک سال مالی تعریف کنید.'),
                 for (final y in years)
                   Card(

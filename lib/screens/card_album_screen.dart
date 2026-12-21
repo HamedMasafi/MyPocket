@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../data/account_store.dart';
@@ -87,7 +88,11 @@ class _CardAlbumScreenState extends State<CardAlbumScreen> {
                 ? Center(
                     child: TextButton(onPressed: load, child: Text(error!)))
                 : cards.isEmpty
-                    ? const Center(child: Text('کارت بانکی ثبت نشده است.'))
+                    ? const PocketEmptyState(
+                        icon: Icons.credit_card_rounded,
+                        title: 'آلبوم کارت‌ها خالی است',
+                        message: 'کارت را از بخش حساب‌های بانکی اضافه کنید.',
+                      )
                     : ListView(children: [
                         SizedBox(
                             height: 190,

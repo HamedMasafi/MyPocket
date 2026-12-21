@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'package:flutter/material.dart';
 import '../data/account_store.dart';
 import '../data/entry_store.dart';
@@ -111,6 +112,11 @@ class _OpeningBalancesScreenState extends State<OpeningBalancesScreen> {
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(padding: const EdgeInsets.all(16), children: [
+              const PocketPageBanner(
+                title: 'مانده ابتدای سال',
+                subtitle: 'مقادیر بانک‌ها را پیش از تأیید بررسی کنید.',
+                icon: Icons.account_balance_rounded,
+              ),
               Text(
                   'سال ${widget.year.name} · از ${formatJalali(widget.year.start)}'),
               const Text(

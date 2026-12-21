@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../models/bank_observation.dart';
@@ -133,6 +134,11 @@ class _ImportBankBalancesScreenState extends State<ImportBankBalancesScreen> {
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('مانده بانک پیش از ایمپورت')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        const PocketPageBanner(
+          title: 'مانده بانک پس از ورود',
+          subtitle: 'مانده واقعی و زمان آن را برای هر حساب وارد کنید.',
+          icon: Icons.account_balance_rounded,
+        ),
         const Text(
             'مانده واقعی هر بانک را در زمان مشخص وارد کنید. مانده ابتدای سال با کسر گردش ثبت‌شده تا آن زمان محاسبه می‌شود.'),
         const SizedBox(height: 12),

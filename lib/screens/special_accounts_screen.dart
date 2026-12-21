@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'package:flutter/material.dart';
 import '../data/account_store.dart';
 import '../models/finance_account.dart';
@@ -82,7 +83,14 @@ class _SpecialAccountsScreenState extends State<SpecialAccountsScreen> {
             : error != null
                 ? Center(
                     child: TextButton(onPressed: load, child: Text(error!)))
-                : ListView(padding: const EdgeInsets.all(12), children: [
+                : ListView(padding: const EdgeInsets.all(16), children: [
+                    PocketPageBanner(
+                      title: title,
+                      subtitle: 'حساب‌ها را مشاهده و ویرایش کنید.',
+                      icon: widget.kind == AccountDetailsKind.bank
+                          ? Icons.account_balance_rounded
+                          : Icons.person_rounded,
+                    ),
                     if (!accounts.any((a) => a.parentId == root))
                       const Text('هنوز حسابی تعریف نشده است.'),
                     for (final a in accounts.where((a) => a.parentId == root))

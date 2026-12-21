@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import '../services/ids.dart';
 import 'package:flutter/material.dart';
 import '../data/family_store.dart';
@@ -106,10 +107,20 @@ class _FamilyScreenState extends State<FamilyScreen> {
                         onPressed: load, child: const Text('تلاش دوباره')),
                   ]))
                 : members.isEmpty
-                    ? const Center(child: Text('هنوز عضوی تعریف نشده است.'))
+                    ? const PocketEmptyState(
+                        icon: Icons.family_restroom_rounded,
+                        title: 'خانواده شما',
+                        message: 'با دکمه عضو جدید، اولین عضو را اضافه کنید.',
+                      )
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
                         children: [
+                            const PocketPageBanner(
+                              title: 'اعضای خانواده',
+                              subtitle:
+                                  'اعضا را برای انتخاب در تراکنش‌ها مدیریت کنید.',
+                              icon: Icons.family_restroom_rounded,
+                            ),
                             for (final member in members)
                               Card(
                                   child: ListTile(

@@ -1,8 +1,8 @@
-import 'bank_reconciliation_screen.dart';
-import '../services/theme_mode.dart';
-import '../services/bank_inbox.dart';
-import 'bank_sms_screen.dart';
 import 'package:flutter/material.dart';
+import '../services/theme_mode.dart';
+import '../services/pocket_theme.dart';
+import '../services/bank_inbox.dart';
+import '../models/finance_account.dart';
 import 'accounts_screen.dart';
 import 'special_accounts_screen.dart';
 import 'card_album_screen.dart';
@@ -11,53 +11,134 @@ import 'backup_center_screen.dart';
 import 'fiscal_year_screen.dart';
 import 'sync_screen.dart';
 import 'sms_review_screen.dart';
-import '../models/finance_account.dart';
+import 'bank_reconciliation_screen.dart';
+import 'bank_sms_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  Widget group(BuildContext context, String title, IconData icon,
+      List<(String, IconData, Widget)> pages) {
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: PocketSectionTitle(title: title, icon: icon),
+          ),
+          const SizedBox(height: 8),
+          for (var i = 0; i < pages.length; i++) ...[
+            ListTile(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14)),
+              leading: PocketIcon(icon: pages[i].$2, size: 40),
+              title: Text(pages[i].$1),
+              trailing: Icon(Icons.chevron_left_rounded,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => pages[i].$3,
+              )),
+            ),
+            if (i < pages.length - 1)
+              const Divider(height: 1, indent: 64, endIndent: 12),
+          ],
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final pages = <(String, IconData, Widget)>[
-      ('مدیریت حساب‌ها', Icons.account_tree, const AccountsScreen()),
-      (
-        'حساب‌های بانکی',
-        Icons.account_balance,
-        const SpecialAccountsScreen(kind: AccountDetailsKind.bank)
-      ),
-      (
-        'حساب اشخاص',
-        Icons.people,
-        const SpecialAccountsScreen(kind: AccountDetailsKind.person)
-      ),
-      ('آلبوم کارت‌ها', Icons.credit_card, const CardAlbumScreen()),
-      ('اعضای خانواده', Icons.family_restroom, const FamilyScreen()),
-      ('تطبیق مانده بانک', Icons.balance, const BankReconciliationScreen()),
-      ('سال‌های مالی', Icons.date_range, const FiscalYearScreen()),
-      (
-        'بررسی پیامک بانکی',
-        Icons.sms,
-        BankInbox.supported ? const BankSmsScreen() : const SmsReviewScreen()
-      ),
-      ('مرکز پشتیبان', Icons.save, const BackupCenterScreen()),
-      ('همگام‌سازی محلی', Icons.sync, const SyncScreen()),
-    ];
     return Scaffold(
-        appBar: AppBar(title: const Text('تنظیمات')),
-        body: ListView(children: [
-          ValueListenableBuilder<ThemeMode>(
-              valueListenable: AppTheme.mode,
-              builder: (_, mode, __) => SwitchListTile(
-                  secondary: const Icon(Icons.dark_mode_outlined),
-                  title: const Text('تم تیره'),
-                  value: mode == ThemeMode.dark,
-                  onChanged: AppTheme.setDark)),
-          const ListTile(title: Text('تعاریف پایه و ابزارها')),
-          for (final page in pages)
-            ListTile(
-                leading: Icon(page.$2),
-                title: Text(page.$1),
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => page.$3))),
-        ]));
+      appBar: AppBar(title: const Text('تنظیمات')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          Center(
+              child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Card(
+                    margin: EdgeInsets.zero,
+                    child: ValueListenableBuilder<ThemeMode>(
+                      valueListenable: AppTheme.mode,
+                      builder: (_, mode, __) => SwitchListTile(
+                        secondary:
+                            const PocketIcon(icon: Icons.dark_mode_rounded),
+                        title: const Text('تم تیره'),
+                        subtitle: const Text('ظاهر برنامه را تغییر دهید'),
+                        value: mode == ThemeMode.dark,
+                        onChanged: AppTheme.setDark,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  group(context, 'تعاریف پایه', Icons.category_rounded, [
+                    (
+                      'مدیریت حساب‌ها',
+                      Icons.account_tree_rounded,
+                      const AccountsScreen()
+                    ),
+                    (
+                      'حساب‌های بانکی',
+                      Icons.account_balance_rounded,
+                      const SpecialAccountsScreen(kind: AccountDetailsKind.bank)
+                    ),
+                    (
+                      'حساب اشخاص',
+                      Icons.person_rounded,
+                      const SpecialAccountsScreen(
+                          kind: AccountDetailsKind.person)
+                    ),
+                    (
+                      'اعضای خانواده',
+                      Icons.family_restroom_rounded,
+                      const FamilyScreen()
+                    ),
+                    (
+                      'سال‌های مالی',
+                      Icons.date_range_rounded,
+                      const FiscalYearScreen()
+                    ),
+                  ]),
+                  const SizedBox(height: 16),
+                  group(context, 'ابزارهای مالی', Icons.wallet_rounded, [
+                    (
+                      'آلبوم کارت‌ها',
+                      Icons.credit_card_rounded,
+                      const CardAlbumScreen()
+                    ),
+                    (
+                      'تطبیق مانده بانک',
+                      Icons.balance_rounded,
+                      const BankReconciliationScreen()
+                    ),
+                    (
+                      'بررسی پیامک بانکی',
+                      Icons.sms_rounded,
+                      BankInbox.supported
+                          ? const BankSmsScreen()
+                          : const SmsReviewScreen()
+                    ),
+                  ]),
+                  const SizedBox(height: 16),
+                  group(context, 'داده‌ها', Icons.storage_rounded, [
+                    (
+                      'مرکز پشتیبان',
+                      Icons.save_rounded,
+                      const BackupCenterScreen()
+                    ),
+                    ('همگام‌سازی محلی', Icons.sync_rounded, const SyncScreen()),
+                  ]),
+                ]),
+          )),
+        ],
+      ),
+    );
   }
 }

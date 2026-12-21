@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import '../models/bank_observation.dart';
 import '../data/bank_observation_store.dart';
 import 'package:flutter/material.dart';
@@ -208,6 +209,12 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                   child: const Text('بررسی دستی متن پیامک')),
             ]))
           : ListView(padding: const EdgeInsets.all(16), children: [
+              const PocketPageBanner(
+                title: 'پردازش پیامک‌ها',
+                subtitle:
+                    'بازه زمانی را انتخاب کنید و تراکنش‌های بانکی را بررسی کنید.',
+                icon: Icons.sms_rounded,
+              ),
               Wrap(spacing: 8, children: [
                 for (final p in const [
                   (1, 'امروز'),

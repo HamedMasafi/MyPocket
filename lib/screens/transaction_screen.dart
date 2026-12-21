@@ -8,6 +8,8 @@ import '../models/finance_account.dart';
 import '../models/family_member.dart';
 import '../services/persian_calendar.dart';
 import 'transaction_pickers.dart';
+import '../services/pocket_theme.dart';
+import '../services/transaction_view.dart';
 
 class TransactionScreen extends StatefulWidget {
   final EntryKind kind;
@@ -168,90 +170,114 @@ class _TransactionScreenState extends State<TransactionScreen> {
                     TextButton(
                         onPressed: load, child: const Text('تلاش دوباره')),
                   ]))
-                : ListView(padding: const EdgeInsets.all(16), children: [
-                    Card(
-                        child: ListTile(
-                            title: const Text('حساب مبدأ'),
-                            subtitle: Text(accountLabel(source)),
-                            trailing: const Icon(Icons.account_tree_outlined),
-                            onTap: () => pickAccount(true))),
-                    Card(
-                        child: ListTile(
-                            title: const Text('حساب مقصد'),
-                            subtitle: Text(accountLabel(destination)),
-                            trailing: const Icon(Icons.account_tree_outlined),
-                            onTap: () => pickAccount(false))),
-                    Card(
-                        child: ListTile(
-                            title: const Text('مبلغ'),
-                            subtitle: Text(amount.toString() +
-                                (remainder == 0
-                                    ? ''
-                                    : '.' + remainder.toString()) +
-                                ' تومان'),
-                            trailing: const Icon(Icons.calculate_outlined),
-                            onTap: () async {
-                              final value = await showDialog<int>(
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                    children: [
+                      Center(
+                          child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 680),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const PocketSectionTitle(
+                              title: 'جزئیات تراکنش',
+                              icon: Icons.receipt_long_rounded,
+                            ),
+                            const SizedBox(height: 16),
+                            PocketField(
+                              title: 'حساب مبدأ',
+                              value: accountLabel(source),
+                              icon: Icons.account_tree_rounded,
+                              onTap: () => pickAccount(true),
+                            ),
+                            PocketField(
+                              title: 'حساب مقصد',
+                              value: accountLabel(destination),
+                              icon: Icons.account_tree_outlined,
+                              onTap: () => pickAccount(false),
+                            ),
+                            PocketField(
+                              title: 'مبلغ',
+                              value:
+                                  '${displayToman(amount * 10 + remainder)} تومان',
+                              icon: Icons.calculate_rounded,
+                              onTap: () async {
+                                final value = await showDialog<int>(
                                   context: context,
                                   builder: (_) =>
-                                      AmountCalculator(initial: amount));
-                              if (mounted && value != null)
-                                setState(() {
-                                  amount = value;
-                                  remainder = 0;
-                                });
-                            })),
-                    Card(
-                        child: ListTile(
-                            title: const Text('تاریخ و زمان'),
-                            subtitle: Text(formatJalali(date) +
-                                '  ' +
-                                date.hour.toString().padLeft(2, '0') +
-                                ':' +
-                                date.minute.toString().padLeft(2, '0')),
-                            trailing: const Icon(Icons.access_time),
-                            onTap: () async {
-                              final value = await showDialog<DateTime>(
+                                      AmountCalculator(initial: amount),
+                                );
+                                if (mounted && value != null) {
+                                  setState(() {
+                                    amount = value;
+                                    remainder = 0;
+                                  });
+                                }
+                              },
+                            ),
+                            PocketField(
+                              title: 'تاریخ و زمان',
+                              value:
+                                  '${formatJalali(date)}  ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}',
+                              icon: Icons.event_rounded,
+                              onTap: () async {
+                                final value = await showDialog<DateTime>(
                                   context: context,
-                                  builder: (_) => JalaliTumbler(initial: date));
-                              if (mounted && value != null)
-                                setState(() => date = value);
-                            })),
-                    Card(
-                        child: ListTile(
-                            title: const Text('اعضای خانواده'),
-                            subtitle: Text(selectedMembers.isEmpty
-                                ? 'بدون انتخاب'
-                                : members
-                                    .where(
-                                        (m) => selectedMembers.contains(m.id))
-                                    .map((m) => m.name)
-                                    .join('، ')),
-                            trailing: const Icon(Icons.people_outline),
-                            onTap: () async {
-                              final value = await showDialog<Set<String>>(
+                                  builder: (_) => JalaliTumbler(initial: date),
+                                );
+                                if (mounted && value != null)
+                                  setState(() => date = value);
+                              },
+                            ),
+                            PocketField(
+                              title: 'اعضای خانواده',
+                              value: selectedMembers.isEmpty
+                                  ? 'بدون انتخاب'
+                                  : members
+                                      .where(
+                                          (m) => selectedMembers.contains(m.id))
+                                      .map((m) => m.name)
+                                      .join('، '),
+                              icon: Icons.people_rounded,
+                              onTap: () async {
+                                final value = await showDialog<Set<String>>(
                                   context: context,
                                   builder: (_) => MembersPicker(
                                       members: members,
-                                      selected: selectedMembers));
-                              if (mounted && value != null)
-                                setState(() => selectedMembers = value);
-                            })),
-                    TextField(
-                        controller: note,
-                        maxLines: 3,
-                        decoration:
-                            const InputDecoration(labelText: 'توضیحات')),
-                    const SizedBox(height: 16),
-                    if (error != null)
-                      Text(error!,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.error)),
-                    FilledButton(
-                        onPressed: submit,
-                        child: Text(widget.existing == null
-                            ? 'ثبت تراکنش'
-                            : 'ذخیره تغییرات')),
-                  ]),
+                                      selected: selectedMembers),
+                                );
+                                if (mounted && value != null)
+                                  setState(() => selectedMembers = value);
+                              },
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: note,
+                              maxLines: 3,
+                              decoration: const InputDecoration(
+                                labelText: 'توضیحات',
+                                alignLabelWithHint: true,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            if (error != null) ...[
+                              Text(error!,
+                                  style: TextStyle(
+                                      color:
+                                          Theme.of(context).colorScheme.error)),
+                              const SizedBox(height: 12),
+                            ],
+                            FilledButton.icon(
+                              onPressed: submit,
+                              icon: const Icon(Icons.check_rounded),
+                              label: Text(widget.existing == null
+                                  ? 'ثبت تراکنش'
+                                  : 'ذخیره تغییرات'),
+                            ),
+                          ],
+                        ),
+                      )),
+                    ],
+                  ),
       );
 }

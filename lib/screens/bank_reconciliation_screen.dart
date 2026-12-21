@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'package:flutter/material.dart';
 import '../data/account_store.dart';
 import '../data/entry_store.dart';
@@ -148,6 +149,12 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
               children: [
+                  const PocketPageBanner(
+                    title: 'تطبیق مانده',
+                    subtitle:
+                        'مانده واقعی بانک را با گردش ثبت‌شده مقایسه کنید.',
+                    icon: Icons.balance_rounded,
+                  ),
                   const Text(
                       'پیش از ثبت سند اصلاحی، همه تراکنش‌ها تا زمان مانده را وارد و بررسی کنید.'),
                   if (error != null) Text(error!),

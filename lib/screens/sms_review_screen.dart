@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'package:flutter/material.dart';
 import '../services/sms_patterns.dart';
 
@@ -52,6 +53,11 @@ class _SmsReviewScreenState extends State<SmsReviewScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('بررسی پیامک بانکی')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
+          const PocketPageBanner(
+            title: 'بررسی متن پیامک',
+            subtitle: 'متن پیامک را برای شناسایی تراکنش وارد کنید.',
+            icon: Icons.sms_rounded,
+          ),
           const Text(
               'متن پیامک را وارد کنید. برای قالب‌های مشابه بانک را انتخاب کنید.'),
           if (patterns != null)

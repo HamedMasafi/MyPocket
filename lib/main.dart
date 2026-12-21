@@ -1,6 +1,9 @@
 import 'models/fiscal_year.dart';
 import 'dart:async';
 import 'services/theme_mode.dart';
+import 'services/pocket_theme.dart';
+import 'services/transaction_view.dart';
+import 'screens/dashboard_view.dart';
 import 'services/bank_inbox.dart';
 import 'screens/bank_sms_screen.dart';
 import 'package:flutter/material.dart';
@@ -10,19 +13,12 @@ import 'data/entry_store.dart';
 import 'data/fiscal_store.dart';
 import 'models/entry.dart';
 import 'models/finance_account.dart';
-import 'screens/account_avatar.dart';
 import 'screens/settings_screen.dart';
 import 'screens/transactions_list_screen.dart';
 import 'screens/transaction_screen.dart';
 import 'services/dashboard.dart';
 
-String formatRial(int rial) {
-  final sign = rial < 0 ? '-' : '';
-  final n = rial.abs();
-  return sign +
-      (n ~/ 10).toString() +
-      (n % 10 == 0 ? '' : '.' + (n % 10).toString());
-}
+String formatRial(int rial) => displayToman(rial);
 
 String digits(String value) {
   const fa = '۰۱۲۳۴۵۶۷۸۹', ar = '٠١٢٣٤٥٦٧٨٩';
@@ -54,17 +50,8 @@ class MyPocketApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            theme: ThemeData(
-                colorScheme:
-                    ColorScheme.fromSeed(seedColor: const Color(0xff087f8c)),
-                useMaterial3: true,
-                fontFamily: 'Vazirmatn'),
-            darkTheme: ThemeData(
-                colorScheme: ColorScheme.fromSeed(
-                    seedColor: const Color(0xff087f8c),
-                    brightness: Brightness.dark),
-                useMaterial3: true,
-                fontFamily: 'Vazirmatn'),
+            theme: PocketTheme.build(Brightness.light),
+            darkTheme: PocketTheme.build(Brightness.dark),
             themeMode: mode,
             home: const LedgerScreen(),
           ));
@@ -223,114 +210,70 @@ class _LedgerScreenState extends State<LedgerScreen>
     final names = {for (final a in accounts) a.id: a.name};
     final banks = accounts.where((a) => a.parentId == 'bank').toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('کیف پول من'), actions: [
-        IconButton(
+      appBar: AppBar(
+        title: const Row(mainAxisSize: MainAxisSize.min, children: [
+          _BrandMark(),
+          SizedBox(width: 10),
+          Text('کیف پول من'),
+        ]),
+        actions: [
+          IconButton(
             tooltip: 'تنظیمات',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => open(const SettingsScreen())),
-      ]),
+            icon: const Icon(Icons.tune_rounded),
+            onPressed: () => open(const SettingsScreen()),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       floatingActionButton: loading || error != null
           ? null
           : FloatingActionButton.extended(
               onPressed: busy ? null : add,
-              icon: const Icon(Icons.add),
-              label: const Text('ثبت تراکنش')),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('ثبت تراکنش'),
+            ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : error != null
               ? Center(child: TextButton(onPressed: load, child: Text(error!)))
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                  children: [
-                      Card(
-                          child: Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('درآمد و هزینه ماه',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                        'درآمد: ${formatRial(sum(EntryKind.income))} تومان'),
-                                    Text(
-                                        'هزینه: ${formatRial(sum(EntryKind.expense))} تومان'),
-                                  ]))),
-                      Card(
-                          child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(children: [
-                                      Expanded(
-                                          child: Text('هزینه‌ها',
-                                              style: Theme.of(context)
-                                                  .textTheme
-                                                  .titleLarge)),
-                                      ChoiceChip(
-                                          label: const Text('هفته'),
-                                          selected: weekly,
-                                          onSelected: (_) =>
-                                              setState(() => weekly = true)),
-                                      const SizedBox(width: 6),
-                                      ChoiceChip(
-                                          label: const Text('ماه'),
-                                          selected: !weekly,
-                                          onSelected: (_) =>
-                                              setState(() => weekly = false)),
-                                    ]),
-                                    if (groups.isEmpty)
-                                      const Text(
-                                          'هزینه‌ای در این بازه ثبت نشده است.'),
-                                    for (final g in groups)
-                                      ListTile(
-                                          contentPadding: EdgeInsets.zero,
-                                          title: Text(names[g.key] ?? g.key),
-                                          trailing: Text(
-                                              '${formatRial(g.value)} تومان')),
-                                  ]))),
-                      Card(
-                          child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('بانک‌ها',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge),
-                                    if (banks.isEmpty)
-                                      const Text('حساب بانکی تعریف نشده است.'),
-                                    for (final bank in banks)
-                                      ListTile(
-                                          contentPadding: EdgeInsets.zero,
-                                          leading: AccountAvatar(account: bank),
-                                          title: Text(bank.name),
-                                          subtitle: Text(
-                                              '${formatRial(balanceAt(bank, entries, years, DateTime.now()))} تومان')),
-                                  ]))),
-                      if (BankInbox.supported)
-                        Card(
-                            child: ListTile(
-                          leading: const Icon(Icons.sms_outlined),
-                          title: const Text('پیامک‌های بانکی ثبت‌نشده'),
-                          subtitle: Text(!smsPermission
-                              ? 'مجوز خواندن پیامک لازم است'
-                              : pendingSms == null
-                                  ? 'در حال بررسی'
-                                  : '$pendingSms پیامک'),
-                          trailing: TextButton(
-                              onPressed: () => open(const BankSmsScreen()),
-                              child: const Text('پردازش')),
-                        )),
-                      OutlinedButton.icon(
-                          onPressed: () => open(const TransactionsListScreen()),
-                          icon: const Icon(Icons.list_alt),
-                          label: const Text('تراکنش‌ها و فیلتر پیشرفته')),
-                    ]),
+              : DashboardView(
+                  income: sum(EntryKind.income),
+                  expense: sum(EntryKind.expense),
+                  groups: groups,
+                  names: names,
+                  banks: banks,
+                  balances: {
+                    for (final bank in banks)
+                      bank.id: balanceAt(bank, entries, years, now),
+                  },
+                  weekly: weekly,
+                  onPeriodChanged: (value) => setState(() => weekly = value),
+                  onTransactions: () => open(const TransactionsListScreen()),
+                  onSms: BankInbox.supported
+                      ? () => open(const BankSmsScreen())
+                      : null,
+                  smsPermission: smsPermission,
+                  pendingSms: pendingSms,
+                  onRefresh: load,
+                ),
     );
   }
+}
+
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [PocketTheme.indigo, Color(0xff7967e4)],
+          ),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: const Icon(Icons.account_balance_wallet_rounded,
+            color: Colors.white, size: 21),
+      );
 }

@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'import_bank_balances_screen.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -88,6 +89,11 @@ class _ParmisImportScreenState extends State<ParmisImportScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('ورود از پارمیس')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
+          const PocketPageBanner(
+            title: 'ورود از پارمیس',
+            subtitle: 'فایل پشتیبان را برای ورود اطلاعات انتخاب کنید.',
+            icon: Icons.file_open_rounded,
+          ),
           const Text('فایل پشتیبان SQLite پارمیس را انتخاب کنید.'),
           const SizedBox(height: 12),
           FilledButton.icon(

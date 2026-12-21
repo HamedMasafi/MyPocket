@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import '../services/ids.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -144,7 +145,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
             : error != null
                 ? Center(
                     child: TextButton(onPressed: load, child: Text(error!)))
-                : ListView(padding: const EdgeInsets.all(12), children: [
+                : ListView(padding: const EdgeInsets.all(16), children: [
+                    const PocketPageBanner(
+                      title: 'ساختار حساب‌ها',
+                      subtitle:
+                          'گروه‌های هزینه و درآمد را به صورت درختی مدیریت کنید.',
+                      icon: Icons.account_tree_rounded,
+                    ),
                     for (final root in accounts.where(
                         (a) => a.isRoot && a.id != 'bank' && a.id != 'people'))
                       Card(child: node(root, 1)),

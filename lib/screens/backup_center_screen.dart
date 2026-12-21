@@ -1,3 +1,4 @@
+import '../services/pocket_theme.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -108,6 +109,11 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('مرکز پشتیبان')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
+          const PocketPageBanner(
+            title: 'مدیریت داده‌ها',
+            subtitle: 'از اطلاعات پشتیبان بگیرید یا اطلاعات قبلی را وارد کنید.',
+            icon: Icons.folder_copy_rounded,
+          ),
           ListTile(
               leading: const Icon(Icons.save_outlined),
               title: const Text('پشتیبان‌گیری'),
