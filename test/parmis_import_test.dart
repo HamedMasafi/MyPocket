@@ -1,0 +1,97 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart';
+import 'package:mypocket/services/parmis_import.dart';
+import 'package:mypocket/services/sms_patterns.dart';
+import 'package:mypocket/models/entry.dart';
+
+void main() {
+  test('Parmis fixture maps accounts, dates, members and exact rials', () {
+    final dir = Directory.systemTemp.createTempSync('mypocket-fixture-');
+    final path = dir.path + '/fixture.par';
+    final db = sqlite3.open(path);
+    db.execute(
+        'CREATE TABLE accounts (Ac_id INTEGER, Ac_parent_id INTEGER, Ac_title TEXT, Ac_payable INTEGER, Ac_recivable INTEGER)');
+    db.execute('CREATE TABLE Bank (id INTEGER, Bank_name TEXT)');
+    db.execute(
+        'CREATE TABLE BankAccounts (BAc_ac_id INTEGER, BAc_account_cod TEXT, BAc_cart_number TEXT, BAc_bank_id INTEGER)');
+    db.execute(
+        'CREATE TABLE Activity (Act_id INTEGER, Act_date TEXT, Act_time TEXT, Act_amount REAL, Act_pay_Root_id INTEGER, Act_rec_Root_id INTEGER, Act_accPay_id INTEGER, Act_accRecive_id INTEGER, Act_pay_Subacc_id INTEGER, Act_rec_Subacc_id INTEGER, Act_info TEXT)');
+    db.execute(
+        'CREATE TABLE Tag (TagId INTEGER, Name TEXT, TagTypeId INTEGER)');
+    db.execute('CREATE TABLE TagActivity (TagId INTEGER, ActivityId INTEGER)');
+    db.execute(
+        "INSERT INTO accounts VALUES (1,0,'هزینه',1,0),(2,0,'درآمد',0,1),(3,0,'صندوق',1,1),(4,0,'بانک',1,1),(10,1,'غذا',1,0),(11,4,'حساب',1,1)");
+    db.execute("INSERT INTO Bank VALUES (1,'بانک نمونه')");
+    db.execute("INSERT INTO BankAccounts VALUES (11,'001','0000',1)");
+    db.execute(
+        "INSERT INTO Activity VALUES (1,'1405/08/11','07:13',2000001,1,4,10,11,10,11,'نمونه'),(2,'1405/08/11','09:00',1000,4,4,11,4,11,4,'')");
+    db.execute("INSERT INTO Tag VALUES (1,'عضو',1)");
+    db.execute('INSERT INTO TagActivity VALUES (1,1)');
+    db.close();
+    try {
+      final plan = ParmisImporter().inspect(path, ParmisUnit.rial);
+      expect(plan.entries.length, 2);
+      expect(plan.entries.first.kind, EntryKind.expense);
+      expect(plan.entries.first.amountInRial, 2000001);
+      expect(plan.entries.first.memberIds, ['parmis-tag-1']);
+      expect(plan.entries.first.sourceAccountId, 'parmis-account-11');
+      expect(plan.entries.last.kind, EntryKind.transfer);
+      expect(
+          plan.accounts.firstWhere((a) => a.id == 'parmis-account-11').bankName,
+          'بانک نمونه');
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  });
+
+  final samplePath = Platform.environment[
+      'M Y P O C K E T _ P A R M I S _ S A M P L E'.replaceAll(' ', '')];
+  test('local backup aggregate verification', () {
+    final plan = ParmisImporter().inspect(samplePath!, ParmisUnit.rial);
+    expect(plan.entries, isNotEmpty);
+    expect(plan.members, isNotEmpty);
+    final banks = Directory('assets/sms_patterns')
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.json'))
+        .map((f) => jsonDecode(f.readAsStringSync()) as Map<String, dynamic>)
+        .toList();
+    final patterns = SmsPatterns(banks);
+    final db = sqlite3.open(samplePath, mode: OpenMode.readOnly);
+    var matched = 0, total = 0;
+    try {
+      for (final r in db.select('SELECT Content, BankName FROM smsTable')) {
+        total++;
+        final hint = switch (r['BankName']) {
+          'بلوبانک' => 'blu',
+          'قرض الحسنه مهرایران' => 'mehr',
+          'پاسارگاد' => 'pasargad',
+          'خاورمیانه' => 'khavar',
+          _ => null,
+        };
+        if (hint != null &&
+            patterns
+                .parse(r['Content'] as String? ?? '', bankHint: hint)
+                .isNotEmpty) matched++;
+      }
+    } finally {
+      db.close();
+    }
+    print('Backup entries=' +
+        plan.entries.length.toString() +
+        ' accounts=' +
+        plan.accounts.length.toString() +
+        ' members=' +
+        plan.members.length.toString() +
+        ' SMS matched=' +
+        matched.toString() +
+        '/' +
+        total.toString());
+    expect(matched, greaterThan(0));
+  },
+      skip: samplePath == null
+          ? 'Set MYPocket sample environment variable'
+          : false);
+}

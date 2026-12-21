@@ -1,35 +1,42 @@
+import '../services/ids.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../data/account_store.dart';
 import '../models/finance_account.dart';
-
-const accountIcons = <String, IconData>{
-  'folder': Icons.folder_outlined,
-  'expense': Icons.shopping_bag_outlined,
-  'income': Icons.trending_up,
-  'cash': Icons.payments_outlined,
-  'bank': Icons.account_balance,
-  'wallet': Icons.account_balance_wallet_outlined,
-  'food': Icons.restaurant,
-  'fish': Icons.set_meal,
-  'car': Icons.directions_car,
-  'home': Icons.home_outlined,
-  'health': Icons.local_hospital_outlined,
-  'work': Icons.work_outline,
-  'card': Icons.credit_card,
-  'school': Icons.school_outlined,
-  'gift': Icons.card_giftcard,
-  'travel': Icons.flight,
-  'shopping': Icons.shopping_cart_outlined,
-};
+import '../services/bank_catalog.dart';
+import 'account_avatar.dart';
+export 'account_avatar.dart' show accountIcons;
 
 String normalizeAmount(String input) {
-  const fa = '۰۱۲۳۴۵۶۷۸۹';
-  const ar = '٠١٢٣٤٥٦٧٨٩';
+  const fa = '۰۱۲۳۴۵۶۷۸۹', ar = '٠١٢٣٤٥٦٧٨٩';
   var result = input.trim().replaceAll(',', '').replaceAll('٬', '');
   for (var i = 0; i < 10; i++) {
-    result = result.replaceAll(fa[i], i.toString()).replaceAll(ar[i], i.toString());
+    result =
+        result.replaceAll(fa[i], i.toString()).replaceAll(ar[i], i.toString());
   }
   return result;
+}
+
+String cardDigits(String input) =>
+    normalizeAmount(input).replaceAll(RegExp(r'[^0-9]'), '');
+String formatCard(String input) {
+  final n = cardDigits(input);
+  return [
+    for (var i = 0; i < n.length; i += 4)
+      n.substring(i, i + 4 > n.length ? n.length : i + 4)
+  ].join(' ');
+}
+
+class CardNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    var digits = cardDigits(newValue.text);
+    if (digits.length > 16) digits = digits.substring(0, 16);
+    final text = formatCard(digits);
+    return TextEditingValue(
+        text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
 }
 
 class AccountsScreen extends StatefulWidget {
@@ -39,12 +46,9 @@ class AccountsScreen extends StatefulWidget {
 }
 
 class _AccountsScreenState extends State<AccountsScreen> {
-  final store = AccountStore();
   List<FinanceAccount> accounts = [];
   bool loading = true;
-  bool busy = false;
   String? error;
-
   @override
   void initState() {
     super.initState();
@@ -53,198 +57,329 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   Future<void> load() async {
     try {
-      final result = await store.load();
-      if (mounted) setState(() { accounts = result; loading = false; error = null; });
+      final result = await AccountStore().load();
+      if (mounted)
+        setState(() {
+          accounts = result;
+          loading = false;
+          error = null;
+        });
     } catch (_) {
-      if (mounted) setState(() { loading = false; error = 'خواندن حساب‌ها ناموفق بود'; });
-    }
-  }
-
-  Future<void> save(List<FinanceAccount> next) async {
-    if (busy) return;
-    setState(() => busy = true);
-    try {
-      await store.save(next);
-      if (mounted) setState(() => accounts = next);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ذخیره حساب‌ها ناموفق بود')),
-      );
-    } finally {
-      if (mounted) setState(() => busy = false);
+      if (mounted)
+        setState(() {
+          loading = false;
+          error = 'خواندن حساب‌ها ناموفق بود';
+        });
     }
   }
 
   Future<void> edit({FinanceAccount? existing, String? parentId}) async {
     final result = await showDialog<FinanceAccount>(
-      context: context,
-      builder: (_) => AccountDialog(existing: existing, parentId: parentId),
-    );
+        context: context,
+        builder: (_) => AccountDialog(existing: existing, parentId: parentId));
     if (!mounted || result == null) return;
-    await save(existing == null ? [...accounts, result] :
-      accounts.map((a) => a.id == existing.id ? result : a).toList());
+    await save(existing == null
+        ? [...accounts, result]
+        : accounts.map((a) => a.id == existing.id ? result : a).toList());
   }
 
-  Future<void> remove(FinanceAccount account) async {
-    final ids = accountSubtree(accounts, account.id);
-    final confirmed = await showDialog<bool>(
-      context: context, builder: (context) => AlertDialog(
-        title: const Text('حذف حساب؟'),
-        content: Text(account.name + (ids.length > 1
-            ? ' همراه زیرحساب‌ها حذف می‌شود.' : ' حذف می‌شود.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('حذف')),
-        ],
-      ),
-    );
-    if (mounted && confirmed == true) {
-      await save(accounts.where((a) => !ids.contains(a.id)).toList());
+  Future<void> save(List<FinanceAccount> next) async {
+    try {
+      await AccountStore().save(next);
+      if (mounted) setState(() => accounts = next);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('ذخیره حساب ناموفق بود')));
     }
   }
 
-  Widget node(FinanceAccount account, int depth) {
-    final children = accounts.where((a) => a.parentId == account.id).toList();
-    final icon = Icon(accountIcons[account.icon] ?? Icons.folder_outlined);
+  Future<void> remove(FinanceAccount a) async {
+    final ids = accountSubtree(accounts, a.id);
+    final ok = await confirmAccountDelete(context, a.name, ids.length > 1);
+    if (mounted && ok)
+      await save(accounts.where((x) => !ids.contains(x.id)).toList());
+  }
+
+  Widget node(FinanceAccount a, int depth) {
+    final children = accounts.where((x) => x.parentId == a.id).toList();
     final actions = PopupMenuButton<String>(
-      enabled: !busy,
-      onSelected: (action) {
-        if (action == 'edit') edit(existing: account);
-        if (action == 'delete' && !account.isRoot) remove(account);
-      },
-      itemBuilder: (_) => [
-        const PopupMenuItem(value: 'edit', child: Text('ویرایش')),
-        if (!account.isRoot) const PopupMenuItem(value: 'delete', child: Text('حذف')),
-      ],
-    );
-    final balance = Text(account.openingBalance.toString() + ' تومان');
-    if (depth == 3) {
-      return ListTile(leading: icon, title: Text(account.name),
-        subtitle: balance, trailing: actions);
-    }
+        onSelected: (v) {
+          if (v == 'edit') edit(existing: a);
+          if (v == 'delete') remove(a);
+        },
+        itemBuilder: (_) => [
+              const PopupMenuItem(value: 'edit', child: Text('ویرایش')),
+              if (!a.isRoot)
+                const PopupMenuItem(value: 'delete', child: Text('حذف')),
+            ]);
+    if (depth >= 3 && children.isEmpty)
+      return ListTile(
+          leading: AccountAvatar(account: a),
+          title: Text(a.name),
+          trailing: actions);
     return ExpansionTile(
-      key: PageStorageKey(account.id),
-      leading: icon, title: Text(account.name), subtitle: balance,
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        actions, const Icon(Icons.expand_more),
-      ]),
-      childrenPadding: const EdgeInsetsDirectional.only(start: 16),
-      children: [
-        for (final child in children) node(child, depth + 1),
-        ListTile(
-          leading: const Icon(Icons.add_circle_outline),
-          title: const Text('افزودن زیرحساب'),
-          enabled: !busy,
-          onTap: busy ? null : () => edit(parentId: account.id),
-        ),
-      ],
-    );
+        key: PageStorageKey(a.id),
+        leading: AccountAvatar(account: a),
+        title: Text(a.name),
+        trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [actions, const Icon(Icons.expand_more)]),
+        childrenPadding: const EdgeInsetsDirectional.only(start: 16),
+        children: [
+          for (final child in children) node(child, depth + 1),
+          if (depth < 3)
+            ListTile(
+                leading: const Icon(Icons.add_circle_outline),
+                title: const Text('افزودن زیرحساب'),
+                onTap: () => edit(parentId: a.id)),
+        ]);
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('مدیریت حساب‌ها')),
-    body: loading ? const Center(child: CircularProgressIndicator()) :
-      error != null ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(error!), TextButton(onPressed: load, child: const Text('تلاش دوباره')),
-      ])) : ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          const Padding(padding: EdgeInsets.all(8),
-            child: Text('گروه را باز کنید و در انتهای آن زیرحساب بسازید.')),
-          for (final root in accounts.where((a) => a.isRoot))
-            Card(child: node(root, 1)),
-        ],
-      ),
-  );
+        appBar: AppBar(title: const Text('مدیریت حساب‌ها')),
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? Center(
+                    child: TextButton(onPressed: load, child: Text(error!)))
+                : ListView(padding: const EdgeInsets.all(12), children: [
+                    for (final root in accounts.where(
+                        (a) => a.isRoot && a.id != 'bank' && a.id != 'people'))
+                      Card(child: node(root, 1)),
+                  ]),
+      );
 }
+
+Future<bool> confirmAccountDelete(
+        BuildContext context, String name, bool children) async =>
+    await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+              title: const Text('حذف حساب؟'),
+              content: Text(name +
+                  (children
+                      ? ' همراه زیرحساب‌ها حذف می‌شود.'
+                      : ' حذف می‌شود.')),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('انصراف')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('حذف')),
+              ],
+            )) ??
+    false;
 
 class AccountDialog extends StatefulWidget {
   final FinanceAccount? existing;
   final String? parentId;
-  const AccountDialog({super.key, this.existing, this.parentId});
+  final AccountDetailsKind initialKind;
+  const AccountDialog(
+      {super.key,
+      this.existing,
+      this.parentId,
+      this.initialKind = AccountDetailsKind.general});
   @override
   State<AccountDialog> createState() => _AccountDialogState();
 }
 
 class _AccountDialogState extends State<AccountDialog> {
-  late final TextEditingController name;
-  late final TextEditingController balance;
+  late final TextEditingController name,
+      balance,
+      bankName,
+      accountNumber,
+      cardNumber,
+      expiry,
+      cvv,
+      first,
+      last,
+      phone;
+  late bool pay, receive;
   late String icon;
-  late bool canPay;
-  late bool canReceive;
-  String? error;
+  String? error, bankKey;
+  AccountDetailsKind get kind => widget.initialKind;
 
   @override
   void initState() {
     super.initState();
     final a = widget.existing;
-    name = TextEditingController(text: a?.name ?? '');
-    balance = TextEditingController(text: (a?.openingBalance ?? 0).toString());
+    TextEditingController field(String? value) =>
+        TextEditingController(text: value ?? '');
+    name = field(a?.name);
+    balance = field((a?.openingBalance ?? 0).toString());
+    bankName = field(a?.bankName);
+    bankKey = bankLogoKey(a?.bankName);
+    accountNumber = field(a?.accountNumber);
+    cardNumber = field(formatCard(a?.cardNumber ?? ''));
+    expiry = field(a?.cardExpiry);
+    cvv = field(a?.cvv2);
+    first = field(a?.firstName);
+    last = field(a?.lastName);
+    phone = field(a?.phone);
+    pay = a?.canPay ?? true;
+    receive = a?.canReceive ?? true;
     icon = a?.icon ?? 'folder';
-    canPay = a?.canPay ?? false;
-    canReceive = a?.canReceive ?? false;
   }
 
   @override
   void dispose() {
-    name.dispose();
-    balance.dispose();
+    for (final c in [
+      name,
+      balance,
+      bankName,
+      accountNumber,
+      cardNumber,
+      expiry,
+      cvv,
+      first,
+      last,
+      phone
+    ]) {
+      c.dispose();
+    }
     super.dispose();
   }
 
+  String? optional(TextEditingController c) =>
+      c.text.trim().isEmpty ? null : c.text.trim();
+
   Future<void> pickIcon() async {
-    final result = await showModalBottomSheet<String>(
-      context: context, builder: (context) => SafeArea(
-        child: GridView.count(
-          crossAxisCount: 4, shrinkWrap: true,
-          children: [
-            for (final entry in accountIcons.entries)
-              IconButton(icon: Icon(entry.value), tooltip: entry.key,
-                onPressed: () => Navigator.pop(context, entry.key)),
-          ],
-        ),
-      ),
-    );
-    if (mounted && result != null) setState(() => icon = result);
+    final value = await showModalBottomSheet<String>(
+        context: context,
+        builder: (context) => SafeArea(
+                child: GridView.count(
+                    crossAxisCount: 4,
+                    shrinkWrap: true,
+                    children: [
+                  for (final e in accountIcons.entries)
+                    IconButton(
+                        onPressed: () => Navigator.pop(context, e.key),
+                        icon: Icon(e.value))
+                ])));
+    if (mounted && value != null) setState(() => icon = value);
   }
 
   void submit() {
     final amount = int.tryParse(normalizeAmount(balance.text));
-    if (name.text.trim().isEmpty || amount == null) {
-      setState(() => error = 'عنوان و ماندهٔ عددی را وارد کنید');
+    final card = cardDigits(cardNumber.text);
+    if (amount == null ||
+        (kind == AccountDetailsKind.bank &&
+            card.isNotEmpty &&
+            card.length != 16)) {
+      setState(() => error = 'مانده عددی و شماره کارت ۱۶ رقمی وارد کنید.');
+      return;
+    }
+    final title = optional(name) ??
+        (kind == AccountDetailsKind.bank
+            ? optional(bankName)
+            : kind == AccountDetailsKind.person
+                ? [first.text.trim(), last.text.trim()].join(' ').trim()
+                : null);
+    if (title == null || title.isEmpty) {
+      setState(() => error = 'عنوان را وارد کنید.');
       return;
     }
     final a = widget.existing;
-    Navigator.pop(context, FinanceAccount(
-      id: a?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-      parentId: a == null ? widget.parentId : a.parentId,
-      name: a != null && a.isRoot ? a.name : name.text.trim(),
-      openingBalance: amount, icon: icon, canPay: canPay, canReceive: canReceive,
-    ));
+    Navigator.pop(
+        context,
+        FinanceAccount(
+          id: a?.id ?? newId(),
+          parentId: a == null ? widget.parentId : a.parentId,
+          name: a?.isRoot == true ? a!.name : title,
+          openingBalance: amount,
+          icon: icon,
+          canPay: pay,
+          canReceive: receive,
+          detailsKind: kind,
+          bankName: kind == AccountDetailsKind.bank ? optional(bankName) : null,
+          accountNumber:
+              kind == AccountDetailsKind.bank ? optional(accountNumber) : null,
+          cardNumber:
+              kind == AccountDetailsKind.bank && card.isNotEmpty ? card : null,
+          cardExpiry: kind == AccountDetailsKind.bank ? optional(expiry) : null,
+          cvv2: kind == AccountDetailsKind.bank ? optional(cvv) : null,
+          firstName: kind == AccountDetailsKind.person ? optional(first) : null,
+          lastName: kind == AccountDetailsKind.person ? optional(last) : null,
+          phone: kind == AccountDetailsKind.person ? optional(phone) : null,
+        ));
   }
+
+  Widget field(TextEditingController c, String label,
+          {TextInputType? keyboard, bool obscure = false, bool card = false}) =>
+      TextField(
+          controller: c,
+          keyboardType: keyboard,
+          obscureText: obscure,
+          inputFormatters: card ? [CardNumberFormatter()] : null,
+          decoration: InputDecoration(labelText: label));
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.existing == null ? 'زیرحساب جدید' : 'ویرایش حساب'),
-    content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: name, readOnly: widget.existing?.isRoot ?? false,
-        decoration: const InputDecoration(labelText: 'عنوان')),
-      TextField(controller: balance,
-        keyboardType: const TextInputType.numberWithOptions(signed: true),
-        decoration: const InputDecoration(labelText: 'مانده اولیه به تومان')),
-      TextButton.icon(onPressed: pickIcon,
-        icon: Icon(accountIcons[icon] ?? Icons.folder_outlined),
-        label: const Text('انتخاب از گالری آیکون')),
-      CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('امکان پرداخت'),
-        value: canPay, onChanged: (v) => setState(() => canPay = v ?? false)),
-      CheckboxListTile(contentPadding: EdgeInsets.zero, title: const Text('امکان دریافت'),
-        value: canReceive, onChanged: (v) => setState(() => canReceive = v ?? false)),
-      if (error != null) Text(error!),
-    ])),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('انصراف')),
-      FilledButton(onPressed: submit, child: const Text('ذخیره')),
-    ],
-  );
+        title: Text(widget.existing == null ? 'حساب جدید' : 'ویرایش حساب'),
+        content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+          field(name, 'عنوان'),
+          field(balance, 'مانده اولیه به تومان',
+              keyboard: const TextInputType.numberWithOptions(signed: true)),
+          if (kind == AccountDetailsKind.bank) ...[
+            DropdownButton<String>(
+                isExpanded: true,
+                value: bankKey ?? (bankName.text.isEmpty ? null : 'other'),
+                hint: const Text('انتخاب بانک'),
+                items: [
+                  for (final e in bankCatalog.entries)
+                    DropdownMenuItem(
+                        value: e.key,
+                        child: Row(children: [
+                          Image.asset('assets/banks/' + e.key + '.png',
+                              width: 28, height: 28),
+                          const SizedBox(width: 8),
+                          Text(e.value)
+                        ])),
+                  const DropdownMenuItem(
+                      value: 'other', child: Text('بانک دیگر')),
+                ],
+                onChanged: (v) => setState(() {
+                      bankKey = v;
+                      if (v != null && v != 'other')
+                        bankName.text = bankCatalog[v]!;
+                    })),
+            if (bankKey == null || bankKey == 'other')
+              field(bankName, 'نام بانک'),
+            field(accountNumber, 'شماره حساب', keyboard: TextInputType.number),
+            field(cardNumber, 'شماره کارت ۱۶ رقمی',
+                keyboard: TextInputType.number, card: true),
+            field(expiry, 'تاریخ انقضا'),
+            field(cvv, 'CVV2', keyboard: TextInputType.number, obscure: true),
+          ] else if (kind == AccountDetailsKind.person) ...[
+            field(first, 'نام'),
+            field(last, 'نام خانوادگی'),
+            field(phone, 'شماره تلفن', keyboard: TextInputType.phone),
+          ] else
+            TextButton.icon(
+                onPressed: pickIcon,
+                icon: Icon(accountIcons[icon] ?? Icons.folder_outlined),
+                label: const Text('انتخاب آیکون')),
+          CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('امکان پرداخت'),
+              value: pay,
+              onChanged: (v) => setState(() => pay = v ?? false)),
+          CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('امکان دریافت'),
+              value: receive,
+              onChanged: (v) => setState(() => receive = v ?? false)),
+          if (error != null) Text(error!),
+        ])),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف')),
+          FilledButton(onPressed: submit, child: const Text('ذخیره')),
+        ],
+      );
 }

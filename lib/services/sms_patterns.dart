@@ -33,11 +33,16 @@ class SmsPatterns {
 
   static Future<SmsPatterns> load() async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    final paths = manifest.listAssets().where((p) =>
-      p.startsWith('assets/sms_patterns/') && p.endsWith('.json')).toList()..sort();
+    final paths = manifest
+        .listAssets()
+        .where(
+            (p) => p.startsWith('assets/sms_patterns/') && p.endsWith('.json'))
+        .toList()
+      ..sort();
     final banks = <Map<String, dynamic>>[];
     for (final path in paths) {
-      final bank = jsonDecode(await rootBundle.loadString(path)) as Map<String, dynamic>;
+      final bank =
+          jsonDecode(await rootBundle.loadString(path)) as Map<String, dynamic>;
       if (bank['bankId'] is! String || bank['rules'] is! List) {
         throw FormatException('Invalid SMS pattern file: $path');
       }
@@ -46,35 +51,58 @@ class SmsPatterns {
     return SmsPatterns(banks);
   }
 
-  List<SmsMatch> parse(String message) {
-    final normalized = normalizeSmsDigits(message).replaceAll('\\', '\n');
+  List<SmsMatch> parse(String message,
+      {String? bankHint, DateTime? referenceDate}) {
+    final normalized = normalizeSmsDigits(message)
+        .replaceAll('\\', '\n')
+        .replaceAll(RegExp(r'[\u200e\u200f\u202a-\u202e\u2066-\u2069]'), '');
     final matches = <SmsMatch>[];
     for (final bank in banks) {
+      if (bankHint != null &&
+          bankHint != bank['bankId'] &&
+          bankHint != bank['bankName']) continue;
       for (final rule in bank['rules'] as List) {
-        final kind = rule['kind'];
+        if (rule['requiresHint'] == true && bankHint == null) continue;
+        var kind = rule['kind'];
         final unit = rule['unit'];
-        if ((kind != 'income' && kind != 'expense') ||
-            (unit != 'rial' && unit != 'toman')) continue;
-        final match = RegExp(rule['pattern'] as String).firstMatch(normalized);
+        if (unit != 'rial' && unit != 'toman') continue;
+        final match = RegExp(rule['pattern'] as String,
+                multiLine: rule['multiLine'] == true)
+            .firstMatch(normalized);
         if (match == null) continue;
+        if (rule['signed'] == true) {
+          kind = match.namedGroup('sign') == '+' ? 'income' : 'expense';
+        }
+        if (kind != 'income' && kind != 'expense') continue;
         String? field(String name) {
           if (!match.groupNames.contains(name)) return null;
           return match.namedGroup(name);
         }
+
         String? extract(String name) {
           final pattern = rule[name + 'Pattern'];
           if (pattern is! String) return field(name);
           return RegExp(pattern).firstMatch(normalized)?.group(1);
         }
-        final date = extract('date');
+
+        var date = extract('date');
+        if (rule['shortDate'] == true &&
+            date != null &&
+            referenceDate != null) {
+          final year = Jalali.fromDateTime(referenceDate).year;
+          date = year.toString() + '/' + date;
+        }
         final time = extract('time');
         final transactionDate = parseSmsJalali(date, time);
-        final amount = int.tryParse((field('amount') ?? '')
-            .replaceAll(',', '').replaceAll('٬', ''));
+        final amount = int.tryParse(
+            (field('amount') ?? '').replaceAll(',', '').replaceAll('٬', ''));
         if (amount == null || amount <= 0) continue;
-        matches.add(SmsMatch(bank['bankId'] as String, kind as String,
-            amount, unit as String, balance: extract('balance'),
-            card: extract('card'), date: date, time: time,
+        matches.add(SmsMatch(
+            bank['bankId'] as String, kind as String, amount, unit as String,
+            balance: extract('balance'),
+            card: extract('card'),
+            date: date,
+            time: time,
             transactionDate: transactionDate));
       }
     }
@@ -85,8 +113,7 @@ class SmsPatterns {
 // A missing or invalid date/time stays unconfirmed instead of using receipt time.
 DateTime? parseSmsJalali(String? date, String? time) {
   if (date == null || time == null) return null;
-  final d = RegExp(r'^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$')
-      .firstMatch(date);
+  final d = RegExp(r'^(\d{4})[./-](\d{1,2})[./-](\d{1,2})$').firstMatch(date);
   final t = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(time);
   if (d == null || t == null) return null;
   final hour = int.parse(t.group(1)!);
@@ -94,7 +121,8 @@ DateTime? parseSmsJalali(String? date, String? time) {
   if (hour > 23 || minute > 59) return null;
   try {
     return Jalali(int.parse(d.group(1)!), int.parse(d.group(2)!),
-        int.parse(d.group(3)!), hour, minute).toDateTime();
+            int.parse(d.group(3)!), hour, minute)
+        .toDateTime();
   } on DateException {
     return null;
   }

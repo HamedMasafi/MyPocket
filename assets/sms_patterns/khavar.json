@@ -1,0 +1,16 @@
+{
+  "bankId": "khavar",
+  "bankName": "خاورمیانه",
+  "rules": [
+    {
+      "signed": true,
+      "unit": "rial",
+      "requiresHint": false,
+      "shortDate": true,
+      "pattern": "بانک خاورمیانه[\\s\\S]*?\\n\\s*(?<sign>[+-])(?<amount>[0-9,٬]+)",
+      "datePattern": "(?<![0-9/])(\\d{1,2}/\\d{1,2})(?![0-9/])",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "balancePattern": "مانده\\s*[:：]?\\s*([0-9,٬]+)"
+    }
+  ]
+}

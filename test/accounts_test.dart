@@ -5,13 +5,19 @@ import 'package:mypocket/models/finance_account.dart';
 import 'package:mypocket/screens/accounts_screen.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('fixed roots and account storage', () async {
     SharedPreferences.setMockInitialValues({});
     final store = AccountStore();
     final roots = await store.load();
-    expect(roots.length, accountRoots.length);
-    final child = FinanceAccount(id: '1', parentId: 'expense', name: 'اغذیه',
-      openingBalance: 12000, icon: 'food', canPay: true);
+    expect(roots.where((a) => a.isRoot).length, accountRoots.length);
+    final child = FinanceAccount(
+        id: '1',
+        parentId: 'expense',
+        name: 'اغذیه',
+        openingBalance: 12000,
+        icon: 'food',
+        canPay: true);
     await store.save([...roots, child]);
     final restored = (await store.load()).last;
     expect(restored.parentId, 'expense');
@@ -19,9 +25,11 @@ void main() {
     expect(restored.openingBalance, 12000);
   });
   test('subtree includes grandchildren', () {
-    final accounts = [...accountRoots,
+    final accounts = [
+      ...accountRoots,
       const FinanceAccount(id: '1', parentId: 'expense', name: 'اغذیه'),
-      const FinanceAccount(id: '2', parentId: '1', name: 'گوشت')];
+      const FinanceAccount(id: '2', parentId: '1', name: 'گوشت')
+    ];
     expect(accountSubtree(accounts, '1'), {'1', '2'});
   });
   test('Persian opening balance', () {

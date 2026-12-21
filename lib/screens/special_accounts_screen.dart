@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import '../data/account_store.dart';
+import '../models/finance_account.dart';
+import 'account_avatar.dart';
+import 'accounts_screen.dart';
+
+class SpecialAccountsScreen extends StatefulWidget {
+  final AccountDetailsKind kind;
+  const SpecialAccountsScreen({super.key, required this.kind});
+  @override
+  State<SpecialAccountsScreen> createState() => _SpecialAccountsScreenState();
+}
+
+class _SpecialAccountsScreenState extends State<SpecialAccountsScreen> {
+  List<FinanceAccount> accounts = [];
+  bool loading = true;
+  String? error;
+  String get root => widget.kind == AccountDetailsKind.bank ? 'bank' : 'people';
+  String get title =>
+      widget.kind == AccountDetailsKind.bank ? 'حساب‌های بانکی' : 'حساب اشخاص';
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final result = await AccountStore().load();
+      if (mounted)
+        setState(() {
+          accounts = result;
+          loading = false;
+          error = null;
+        });
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          loading = false;
+          error = 'خواندن حساب‌ها ناموفق بود';
+        });
+    }
+  }
+
+  Future<void> edit([FinanceAccount? existing]) async {
+    final result = await showDialog<FinanceAccount>(
+        context: context,
+        builder: (_) => AccountDialog(
+            existing: existing, parentId: root, initialKind: widget.kind));
+    if (!mounted || result == null) return;
+    await save(existing == null
+        ? [...accounts, result]
+        : accounts.map((a) => a.id == existing.id ? result : a).toList());
+  }
+
+  Future<void> save(List<FinanceAccount> next) async {
+    try {
+      await AccountStore().save(next);
+      if (mounted) setState(() => accounts = next);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('ذخیره حساب ناموفق بود')));
+    }
+  }
+
+  Future<void> remove(FinanceAccount a) async {
+    final ok = await confirmAccountDelete(context, a.name, false);
+    if (mounted && ok) await save(accounts.where((x) => x.id != a.id).toList());
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        floatingActionButton: FloatingActionButton.extended(
+            onPressed: loading || error != null ? null : () => edit(),
+            icon: const Icon(Icons.add),
+            label: const Text('حساب جدید')),
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? Center(
+                    child: TextButton(onPressed: load, child: Text(error!)))
+                : ListView(padding: const EdgeInsets.all(12), children: [
+                    if (!accounts.any((a) => a.parentId == root))
+                      const Text('هنوز حسابی تعریف نشده است.'),
+                    for (final a in accounts.where((a) => a.parentId == root))
+                      Card(
+                          child: ListTile(
+                              leading: AccountAvatar(account: a),
+                              title: Text(a.name),
+                              subtitle:
+                                  Text(a.openingBalance.toString() + ' تومان'),
+                              trailing: PopupMenuButton<String>(
+                                  onSelected: (v) {
+                                    if (v == 'edit') edit(a);
+                                    if (v == 'delete') remove(a);
+                                  },
+                                  itemBuilder: (_) => const [
+                                        PopupMenuItem(
+                                            value: 'edit',
+                                            child: Text('ویرایش')),
+                                        PopupMenuItem(
+                                            value: 'delete',
+                                            child: Text('حذف')),
+                                      ]))),
+                  ]),
+      );
+}

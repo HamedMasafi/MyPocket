@@ -1,0 +1,17 @@
+{
+  "bankId": "mehr",
+  "bankName": "قرض الحسنه مهرایران",
+  "rules": [
+    {
+      "signed": true,
+      "unit": "rial",
+      "requiresHint": true,
+      "shortDate": false,
+      "pattern": "^\\s*(?<amount>[0-9,٬]+)(?<sign>[+-])\\s*$",
+      "datePattern": "(\\d{4}/\\d{1,2}/\\d{1,2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "balancePattern": "مانده\\s*[:：]\\s*([0-9,٬]+)",
+      "multiLine": true
+    }
+  ]
+}

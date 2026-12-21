@@ -1,0 +1,24 @@
+{
+  "bankId": "resalat",
+  "bankName": "قرض الحسنه رسالت",
+  "rules": [
+    {
+      "kind": "income",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "(?=[\\s\\S]*(?:واریز))[\\s\\S]*?مبلغ(?:\\s*(?:پرداخت|واریز))?\\s*[:：]?\\s*(?<amount>[0-9,٬]+)\\s*ریال",
+      "datePattern": "(\\d{4}/\\d{1,2}/\\d{1,2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "balancePattern": "(?:موجودی|مانده)(?:\\s+حساب)?[^:\\n]*[:：]\\s*([0-9,٬]+)"
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "(?=[\\s\\S]*(?:برداشت|پرداخت))[\\s\\S]*?مبلغ(?:\\s*(?:پرداخت|واریز))?\\s*[:：]?\\s*(?<amount>[0-9,٬]+)\\s*ریال",
+      "datePattern": "(\\d{4}/\\d{1,2}/\\d{1,2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "balancePattern": "(?:موجودی|مانده)(?:\\s+حساب)?[^:\\n]*[:：]\\s*([0-9,٬]+)"
+    }
+  ]
+}

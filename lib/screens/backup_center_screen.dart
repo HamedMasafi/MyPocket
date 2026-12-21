@@ -1,0 +1,130 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import '../services/backup_service.dart';
+import 'parmis_import_screen.dart';
+
+class BackupCenterScreen extends StatefulWidget {
+  const BackupCenterScreen({super.key});
+  @override
+  State<BackupCenterScreen> createState() => _BackupCenterScreenState();
+}
+
+class _BackupCenterScreenState extends State<BackupCenterScreen> {
+  final service = BackupService();
+  bool busy = false;
+
+  void message(String text) {
+    if (mounted)
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<bool> confirm(String text) async =>
+      await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                  title: const Text('تأیید'),
+                  content: Text(text),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('انصراف')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('تأیید')),
+                  ])) ??
+      false;
+
+  Future<void> backup() async {
+    setState(() => busy = true);
+    try {
+      final bytes = Uint8List.fromList(utf8.encode(await service.export()));
+      final name = 'mypocket-backup-' +
+          DateTime.now().millisecondsSinceEpoch.toString() +
+          '.json';
+      final result = await FilePicker.platform.saveFile(
+          fileName: name,
+          bytes: bytes,
+          type: FileType.custom,
+          allowedExtensions: ['json']);
+      if (result != null) {
+        if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+          await File(result).writeAsBytes(bytes);
+        }
+        message('پشتیبان ذخیره شد.');
+      }
+    } catch (_) {
+      message('ذخیره پشتیبان ناموفق بود.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> restore() async {
+    try {
+      final file = await openFile();
+      if (file == null || !mounted) return;
+      final content = await file.readAsString();
+      if (!mounted ||
+          !await confirm('بازیابی، اطلاعات فعلی برنامه را جایگزین می‌کند.'))
+        return;
+      if (!mounted) return;
+      setState(() => busy = true);
+      await service.restore(content);
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      message('قالب پشتیبان پشتیبانی نمی‌شود یا بازیابی ناموفق بود.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> reset() async {
+    if (!await confirm(
+        'همه اطلاعات فعلی پاک و حساب‌های پیش‌فرض دوباره ایجاد می‌شوند.'))
+      return;
+    if (!mounted) return;
+    setState(() => busy = true);
+    try {
+      await service.reset();
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      message('بازنشانی ناموفق بود.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> importParmis() async {
+    final ok = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(builder: (_) => const ParmisImportScreen()));
+    if (ok == true && mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('مرکز پشتیبان')),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          ListTile(
+              leading: const Icon(Icons.save_outlined),
+              title: const Text('پشتیبان‌گیری'),
+              onTap: busy ? null : backup),
+          ListTile(
+              leading: const Icon(Icons.restore),
+              title: const Text('بازگردانی پشتیبان'),
+              onTap: busy ? null : restore),
+          ListTile(
+              leading: const Icon(Icons.file_open_outlined),
+              title: const Text('ایمپورت از پارمیس'),
+              onTap: busy ? null : importParmis),
+          ListTile(
+              leading: const Icon(Icons.refresh),
+              title: const Text('بازنشانی داده‌ها'),
+              onTap: busy ? null : reset),
+          if (busy) const LinearProgressIndicator(),
+        ]),
+      );
+}

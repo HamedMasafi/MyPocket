@@ -1,11 +1,32 @@
-import 'screens/transaction_screen.dart';
-import 'screens/family_screen.dart';
-import 'screens/accounts_screen.dart';
-import 'services/persian_calendar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'data/account_store.dart';
 import 'data/entry_store.dart';
+import 'data/fiscal_store.dart';
 import 'models/entry.dart';
+import 'models/finance_account.dart';
+import 'screens/account_avatar.dart';
+import 'screens/settings_screen.dart';
+import 'screens/transactions_list_screen.dart';
+import 'screens/transaction_screen.dart';
+import 'services/dashboard.dart';
+
+String formatRial(int rial) {
+  final sign = rial < 0 ? '-' : '';
+  final n = rial.abs();
+  return sign +
+      (n ~/ 10).toString() +
+      (n % 10 == 0 ? '' : '.' + (n % 10).toString());
+}
+
+String digits(String value) {
+  const fa = '۰۱۲۳۴۵۶۷۸۹', ar = '٠١٢٣٤٥٦٧٨٩';
+  var result = value;
+  for (var i = 0; i < 10; i++) {
+    result = result.replaceAll(fa[i], '$i').replaceAll(ar[i], '$i');
+  }
+  return result;
+}
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,7 +35,6 @@ void main() {
 
 class MyPocketApp extends StatelessWidget {
   const MyPocketApp({super.key});
-
   @override
   Widget build(BuildContext context) => MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -27,21 +47,12 @@ class MyPocketApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
         ],
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff087f8c)),
-          useMaterial3: true,
-        ),
+            colorScheme:
+                ColorScheme.fromSeed(seedColor: const Color(0xff087f8c)),
+            useMaterial3: true,
+            fontFamily: 'Vazirmatn'),
         home: const LedgerScreen(),
       );
-}
-
-String digits(String value) {
-  const fa = '۰۱۲۳۴۵۶۷۸۹';
-  const ar = '٠١٢٣٤٥٦٧٨٩';
-  var result = value;
-  for (var i = 0; i < 10; i++) {
-    result = result.replaceAll(fa[i], '$i').replaceAll(ar[i], '$i');
-  }
-  return result;
 }
 
 class LedgerScreen extends StatefulWidget {
@@ -51,12 +62,10 @@ class LedgerScreen extends StatefulWidget {
 }
 
 class _LedgerScreenState extends State<LedgerScreen> {
-  final store = EntryStore();
   List<Entry> entries = [];
-  bool loading = true;
-  bool busy = false;
+  List<FinanceAccount> accounts = [];
+  bool loading = true, weekly = true, busy = false;
   String? error;
-
   @override
   void initState() {
     super.initState();
@@ -65,172 +74,189 @@ class _LedgerScreenState extends State<LedgerScreen> {
 
   Future<void> load() async {
     try {
-      final result = await store.load();
-      if (!mounted) return;
-      setState(() {
-        entries = result;
-        loading = false;
-        error = null;
-      });
+      final a = await AccountStore().load();
+      final e = await EntryStore().load();
+      if (mounted)
+        setState(() {
+          accounts = a;
+          entries = e;
+          loading = false;
+          error = null;
+        });
     } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        loading = false;
-        error = 'خواندن اطلاعات ناموفق بود';
-      });
+      if (mounted)
+        setState(() {
+          loading = false;
+          error = 'خواندن اطلاعات ناموفق بود';
+        });
     }
   }
 
-  Future<void> persist(List<Entry> next) async {
-    if (busy) return;
+  Future<void> open(Widget page) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    if (mounted) await load();
+  }
+
+  Future<void> add() async {
+    if (!await FiscalStore().permits(DateTime.now())) {
+      if (!mounted) return;
+      final go = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                  title: const Text('سال مالی باز لازم است'),
+                  content: const Text(
+                      'برای ثبت تراکنش، سال مالی معتبر را در تنظیمات باز کنید.'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('انصراف')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('تنظیمات'))
+                  ]));
+      if (go == true && mounted) await open(const SettingsScreen());
+      return;
+    }
+    if (!mounted) return;
+    final kind = await showModalBottomSheet<EntryKind>(
+        context: context,
+        builder: (context) => SafeArea(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+              ListTile(
+                  leading: const Icon(Icons.north_east),
+                  title: const Text('پرداخت'),
+                  onTap: () => Navigator.pop(context, EntryKind.expense)),
+              ListTile(
+                  leading: const Icon(Icons.south_west),
+                  title: const Text('دریافت'),
+                  onTap: () => Navigator.pop(context, EntryKind.income)),
+            ])));
+    if (!mounted || kind == null) return;
+    final entry = await Navigator.of(context).push<Entry>(
+        MaterialPageRoute(builder: (_) => TransactionScreen(kind: kind)));
+    if (entry == null || !mounted) return;
     setState(() => busy = true);
     try {
-      await store.save(next);
-      if (mounted) setState(() => entries = next);
+      if (!await FiscalStore().permits(entry.date))
+        throw StateError('سال مالی بسته است');
+      await EntryStore().save([...entries, entry]);
+      await load();
     } catch (_) {
-      if (mounted) {
+      if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ذخیره اطلاعات ناموفق بود')),
-        );
-      }
+            const SnackBar(content: Text('ثبت تراکنش ناموفق بود.')));
     } finally {
       if (mounted) setState(() => busy = false);
     }
   }
 
-  Future<void> add() async {
-    final kind = await showModalBottomSheet<EntryKind>(
-      context: context,
-      builder: (context) => SafeArea(
-          child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-              leading: const Icon(Icons.north_east),
-              title: const Text('پرداخت'),
-              onTap: () => Navigator.pop(context, EntryKind.expense)),
-          ListTile(
-              leading: const Icon(Icons.south_west),
-              title: const Text('دریافت'),
-              onTap: () => Navigator.pop(context, EntryKind.income)),
-        ],
-      )),
-    );
-    if (!mounted || kind == null) return;
-    final entry = await Navigator.of(context).push<Entry>(MaterialPageRoute(
-      builder: (_) => TransactionScreen(kind: kind),
-    ));
-    if (entry != null && mounted) await persist([...entries, entry]);
-  }
-
-  Future<void> remove(Entry entry) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('حذف تراکنش؟'),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('انصراف')),
-          TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('حذف')),
-        ],
-      ),
-    );
-    if (confirmed == true && mounted) {
-      await persist(entries.where((e) => e.id != entry.id).toList());
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final income = entries
-        .where((e) => e.kind == EntryKind.income)
-        .fold<int>(0, (a, e) => a + e.amount);
-    final expense = entries
-        .where((e) => e.kind == EntryKind.expense)
-        .fold<int>(0, (a, e) => a + e.amount);
-    final sorted = [...entries]..sort((a, b) => b.date.compareTo(a.date));
+    final now = DateTime.now();
+    final month = entries.where((e) => sameJalaliMonth(e.date, now));
+    int sum(EntryKind kind) => month
+        .where((e) => e.kind == kind)
+        .fold(0, (a, e) => a + e.amountInRial);
+    final groups = expenseGroups(entries, weekly, now).entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final names = {for (final a in accounts) a.id: a.name};
+    final banks = accounts.where((a) => a.parentId == 'bank').toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('کیف پول من')),
+      appBar: AppBar(title: const Text('کیف پول من'), actions: [
+        IconButton(
+            tooltip: 'تنظیمات',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => open(const SettingsScreen())),
+      ]),
       floatingActionButton: loading || error != null
           ? null
           : FloatingActionButton.extended(
               onPressed: busy ? null : add,
               icon: const Icon(Icons.add),
-              label: const Text('ثبت تراکنش'),
-            ),
+              label: const Text('ثبت تراکنش')),
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : error != null
-              ? Center(
-                  child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(error!),
-                    TextButton(
-                        onPressed: load, child: const Text('تلاش دوباره'))
-                  ],
-                ))
+              ? Center(child: TextButton(onPressed: load, child: Text(error!)))
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                   children: [
-                    Card(
-                        child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('مانده کل'),
-                            Text('${income - expense} تومان',
-                                style:
-                                    Theme.of(context).textTheme.headlineMedium),
-                            const SizedBox(height: 12),
-                            Text('درآمد: $income تومان'),
-                            Text('هزینه: $expense تومان'),
-                          ]),
-                    )),
-                    OutlinedButton.icon(
-                      onPressed: () =>
-                          Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => const AccountsScreen(),
-                      )),
-                      icon: const Icon(Icons.account_balance_wallet_outlined),
-                      label: const Text('مدیریت حساب‌ها'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () =>
-                          Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => const FamilyScreen(),
-                      )),
-                      icon: const Icon(Icons.family_restroom),
-                      label: const Text('اعضای خانواده'),
-                    ),
-                    const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: Text('تراکنش‌ها')),
-                    if (sorted.isEmpty)
-                      const Text('هنوز تراکنشی ثبت نشده است.'),
-                    for (final e in sorted)
-                      ListTile(
-                        leading: Icon(e.kind == EntryKind.income
-                            ? Icons.south_west
-                            : Icons.north_east),
-                        title: Text(e.category),
-                        subtitle: Text('${e.note}\n${formatJalali(e.date)}'),
-                        isThreeLine: true,
-                        trailing:
-                            Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(
-                              '${e.kind == EntryKind.income ? '+' : '-'}${e.amount}'),
-                          IconButton(
-                              onPressed: busy ? null : () => remove(e),
-                              icon: const Icon(Icons.delete_outline)),
-                        ]),
-                      ),
-                  ],
-                ),
+                      Card(
+                          child: Padding(
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('درآمد و هزینه ماه',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                        'درآمد: ${formatRial(sum(EntryKind.income))} تومان'),
+                                    Text(
+                                        'هزینه: ${formatRial(sum(EntryKind.expense))} تومان'),
+                                  ]))),
+                      Card(
+                          child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(children: [
+                                      Expanded(
+                                          child: Text('هزینه‌ها',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleLarge)),
+                                      ChoiceChip(
+                                          label: const Text('هفته'),
+                                          selected: weekly,
+                                          onSelected: (_) =>
+                                              setState(() => weekly = true)),
+                                      const SizedBox(width: 6),
+                                      ChoiceChip(
+                                          label: const Text('ماه'),
+                                          selected: !weekly,
+                                          onSelected: (_) =>
+                                              setState(() => weekly = false)),
+                                    ]),
+                                    if (groups.isEmpty)
+                                      const Text(
+                                          'هزینه‌ای در این بازه ثبت نشده است.'),
+                                    for (final g in groups)
+                                      ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          title: Text(names[g.key] ?? g.key),
+                                          trailing: Text(
+                                              '${formatRial(g.value)} تومان')),
+                                  ]))),
+                      Card(
+                          child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('بانک‌ها',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge),
+                                    if (banks.isEmpty)
+                                      const Text('حساب بانکی تعریف نشده است.'),
+                                    for (final bank in banks)
+                                      ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          leading: AccountAvatar(account: bank),
+                                          title: Text(bank.name),
+                                          subtitle: Text(
+                                              '${formatRial(accountBalance(bank, entries))} تومان')),
+                                  ]))),
+                      OutlinedButton.icon(
+                          onPressed: () => open(const TransactionsListScreen()),
+                          icon: const Icon(Icons.list_alt),
+                          label: const Text('تراکنش‌ها و فیلتر پیشرفته')),
+                    ]),
     );
   }
 }

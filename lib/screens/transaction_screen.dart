@@ -1,3 +1,5 @@
+import '../data/fiscal_store.dart';
+import '../services/ids.dart';
 import 'package:flutter/material.dart';
 import '../data/account_store.dart';
 import '../data/family_store.dart';
@@ -9,7 +11,10 @@ import 'transaction_pickers.dart';
 
 class TransactionScreen extends StatefulWidget {
   final EntryKind kind;
-  const TransactionScreen({super.key, required this.kind});
+  final int? initialRial;
+  final DateTime? initialDate;
+  const TransactionScreen(
+      {super.key, required this.kind, this.initialRial, this.initialDate});
   @override
   State<TransactionScreen> createState() => _TransactionScreenState();
 }
@@ -20,6 +25,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
   Set<String> selectedMembers = {};
   String? source, destination, error;
   int amount = 0;
+  int remainder = 0;
   DateTime date = DateTime.now();
   final note = TextEditingController();
   bool loading = true;
@@ -28,6 +34,11 @@ class _TransactionScreenState extends State<TransactionScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialRial != null) {
+      amount = widget.initialRial! ~/ 10;
+      remainder = widget.initialRial! % 10;
+    }
+    if (widget.initialDate != null) date = widget.initialDate!;
     load();
   }
 
@@ -80,22 +91,30 @@ class _TransactionScreenState extends State<TransactionScreen> {
     return found.isEmpty ? 'انتخاب حساب' : accountPath(found.first, accounts);
   }
 
-  void submit() {
+  Future<void> submit() async {
     if (source == null ||
         destination == null ||
         source == destination ||
-        amount <= 0) {
+        (amount <= 0 && remainder == 0)) {
       setState(() => error = 'دو حساب متفاوت و مبلغ مثبت را انتخاب کنید.');
       return;
     }
+    if (!await FiscalStore().permits(date)) {
+      if (mounted)
+        setState(() => error =
+            'سال مالی باز و معتبر لازم است. سال مالی را در تنظیمات بررسی کنید.');
+      return;
+    }
+    if (!mounted) return;
     final categoryId = widget.kind == EntryKind.expense ? destination : source;
     final category = accounts.firstWhere((a) => a.id == categoryId).name;
     Navigator.pop(
         context,
         Entry(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
+          id: newId(),
           kind: widget.kind,
           amount: amount,
+          rialRemainder: remainder,
           category: category,
           note: note.text.trim(),
           date: date,
@@ -136,7 +155,11 @@ class _TransactionScreenState extends State<TransactionScreen> {
                     Card(
                         child: ListTile(
                             title: const Text('مبلغ'),
-                            subtitle: Text(amount.toString() + ' تومان'),
+                            subtitle: Text(amount.toString() +
+                                (remainder == 0
+                                    ? ''
+                                    : '.' + remainder.toString()) +
+                                ' تومان'),
                             trailing: const Icon(Icons.calculate_outlined),
                             onTap: () async {
                               final value = await showDialog<int>(
@@ -144,7 +167,10 @@ class _TransactionScreenState extends State<TransactionScreen> {
                                   builder: (_) =>
                                       AmountCalculator(initial: amount));
                               if (mounted && value != null)
-                                setState(() => amount = value);
+                                setState(() {
+                                  amount = value;
+                                  remainder = 0;
+                                });
                             })),
                     Card(
                         child: ListTile(

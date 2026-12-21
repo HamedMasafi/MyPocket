@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../models/finance_account.dart';
 import '../models/family_member.dart';
-import 'accounts_screen.dart' show accountIcons;
+import 'account_avatar.dart';
 
 String accountPath(FinanceAccount account, List<FinanceAccount> accounts) {
   final names = <String>[account.name];
@@ -38,7 +38,7 @@ class AccountPicker extends StatelessWidget {
           : Icons.radio_button_off),
       onPressed: () => Navigator.pop(context, account.id),
     );
-    final icon = Icon(accountIcons[account.icon] ?? Icons.folder_outlined);
+    final icon = AccountAvatar(account: account);
     if (children.isEmpty) {
       return ListTile(
           leading: icon,

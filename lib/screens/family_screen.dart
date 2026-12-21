@@ -1,3 +1,4 @@
+import '../services/ids.dart';
 import 'package:flutter/material.dart';
 import '../data/family_store.dart';
 import '../models/family_member.dart';
@@ -24,9 +25,18 @@ class _FamilyScreenState extends State<FamilyScreen> {
   Future<void> load() async {
     try {
       final result = await store.load();
-      if (mounted) setState(() { members = result; loading = false; error = null; });
+      if (mounted)
+        setState(() {
+          members = result;
+          loading = false;
+          error = null;
+        });
     } catch (_) {
-      if (mounted) setState(() { loading = false; error = 'خواندن اعضا ناموفق بود'; });
+      if (mounted)
+        setState(() {
+          loading = false;
+          error = 'خواندن اعضا ناموفق بود';
+        });
     }
   }
 
@@ -37,9 +47,10 @@ class _FamilyScreenState extends State<FamilyScreen> {
       await store.save(next);
       if (mounted) setState(() => members = next);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ذخیره اعضا ناموفق بود')),
-      );
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ذخیره اعضا ناموفق بود')),
+        );
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -47,21 +58,28 @@ class _FamilyScreenState extends State<FamilyScreen> {
 
   Future<void> edit([FamilyMember? existing]) async {
     final member = await showDialog<FamilyMember>(
-      context: context, builder: (_) => MemberDialog(existing: existing),
+      context: context,
+      builder: (_) => MemberDialog(existing: existing),
     );
     if (!mounted || member == null) return;
-    await save(existing == null ? [...members, member] :
-      members.map((m) => m.id == existing.id ? member : m).toList());
+    await save(existing == null
+        ? [...members, member]
+        : members.map((m) => m.id == existing.id ? member : m).toList());
   }
 
   Future<void> remove(FamilyMember member) async {
     final confirmed = await showDialog<bool>(
-      context: context, builder: (context) => AlertDialog(
+      context: context,
+      builder: (context) => AlertDialog(
         title: const Text('حذف عضو خانواده؟'),
         content: Text(member.name),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('انصراف')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('حذف')),
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('انصراف')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('حذف')),
         ],
       ),
     );
@@ -72,34 +90,48 @@ class _FamilyScreenState extends State<FamilyScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('اعضای خانواده')),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: loading || busy || error != null ? null : () => edit(),
-      icon: const Icon(Icons.person_add_outlined), label: const Text('عضو جدید'),
-    ),
-    body: loading ? const Center(child: CircularProgressIndicator()) :
-      error != null ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(error!), TextButton(onPressed: load, child: const Text('تلاش دوباره')),
-      ])) : members.isEmpty ? const Center(child: Text('هنوز عضوی تعریف نشده است.')) :
-      ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 96), children: [
-        for (final member in members)
-          Card(child: ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-            title: Text(member.name),
-            trailing: PopupMenuButton<String>(
-              enabled: !busy,
-              onSelected: (action) {
-                if (action == 'edit') edit(member);
-                if (action == 'delete') remove(member);
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('ویرایش')),
-                PopupMenuItem(value: 'delete', child: Text('حذف')),
-              ],
-            ),
-          )),
-      ]),
-  );
+        appBar: AppBar(title: const Text('اعضای خانواده')),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: loading || busy || error != null ? null : () => edit(),
+          icon: const Icon(Icons.person_add_outlined),
+          label: const Text('عضو جدید'),
+        ),
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text(error!),
+                    TextButton(
+                        onPressed: load, child: const Text('تلاش دوباره')),
+                  ]))
+                : members.isEmpty
+                    ? const Center(child: Text('هنوز عضوی تعریف نشده است.'))
+                    : ListView(
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+                        children: [
+                            for (final member in members)
+                              Card(
+                                  child: ListTile(
+                                leading: const CircleAvatar(
+                                    child: Icon(Icons.person_outline)),
+                                title: Text(member.name),
+                                trailing: PopupMenuButton<String>(
+                                  enabled: !busy,
+                                  onSelected: (action) {
+                                    if (action == 'edit') edit(member);
+                                    if (action == 'delete') remove(member);
+                                  },
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(
+                                        value: 'edit', child: Text('ویرایش')),
+                                    PopupMenuItem(
+                                        value: 'delete', child: Text('حذف')),
+                                  ],
+                                ),
+                              )),
+                          ]),
+      );
 }
 
 class MemberDialog extends StatefulWidget {
@@ -130,22 +162,29 @@ class _MemberDialogState extends State<MemberDialog> {
       setState(() => invalid = true);
       return;
     }
-    Navigator.pop(context, FamilyMember(
-      id: widget.existing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
-      name: name.text.trim(),
-    ));
+    Navigator.pop(
+        context,
+        FamilyMember(
+          id: widget.existing?.id ?? newId(),
+          name: name.text.trim(),
+        ));
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.existing == null ? 'عضو جدید' : 'ویرایش عضو'),
-    content: TextField(controller: name, autofocus: true,
-      onSubmitted: (_) => submit(),
-      decoration: InputDecoration(labelText: 'نام عضو',
-        errorText: invalid ? 'نام را وارد کنید' : null)),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('انصراف')),
-      FilledButton(onPressed: submit, child: const Text('ذخیره')),
-    ],
-  );
+        title: Text(widget.existing == null ? 'عضو جدید' : 'ویرایش عضو'),
+        content: TextField(
+            controller: name,
+            autofocus: true,
+            onSubmitted: (_) => submit(),
+            decoration: InputDecoration(
+                labelText: 'نام عضو',
+                errorText: invalid ? 'نام را وارد کنید' : null)),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('انصراف')),
+          FilledButton(onPressed: submit, child: const Text('ذخیره')),
+        ],
+      );
 }
