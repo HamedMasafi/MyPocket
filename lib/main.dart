@@ -253,9 +253,8 @@ class _LedgerScreenState extends State<LedgerScreen>
                   weekly: weekly,
                   onPeriodChanged: (value) => setState(() => weekly = value),
                   onTransactions: () => select(PocketDestination.transactions),
-                  onSms: BankInbox.supported
-                      ? () => open(const BankSmsScreen())
-                      : null,
+                  onSms: () => open(const BankSmsScreen()),
+                  smsSupported: BankInbox.supported,
                   smsPermission: smsPermission,
                   pendingSms: pendingSms,
                   pendingSmsToday: pendingSmsToday,

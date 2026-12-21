@@ -11,7 +11,7 @@ class DashboardView extends StatelessWidget {
   final Map<String, String> names;
   final List<FinanceAccount> banks;
   final Map<String, int> balances;
-  final bool weekly, smsPermission;
+  final bool weekly, smsPermission, smsSupported;
   final int? pendingSms, pendingSmsToday;
   final ValueChanged<bool> onPeriodChanged;
   final VoidCallback onTransactions;
@@ -28,6 +28,7 @@ class DashboardView extends StatelessWidget {
     required this.balances,
     required this.weekly,
     required this.smsPermission,
+    this.smsSupported = true,
     required this.pendingSms,
     this.pendingSmsToday,
     required this.onPeriodChanged,
@@ -196,7 +197,7 @@ class DashboardView extends StatelessWidget {
             const PocketSectionTitle(
                 title: 'پیامک‌های بانکی', icon: Icons.sms_rounded),
             const SizedBox(height: 12),
-            if (smsPermission)
+            if (smsSupported && smsPermission)
               Row(children: [
                 metric('کل پردازش‌نشده', pendingSms),
                 const SizedBox(width: 10),
@@ -204,7 +205,9 @@ class DashboardView extends StatelessWidget {
               ])
             else
               Text(
-                  'برای شمارش پیامک‌ها، مجوز خواندن پیامک را در صفحه پردازش بدهید.',
+                  smsSupported
+                      ? 'برای شمارش پیامک‌ها، مجوز خواندن پیامک را در صفحه پردازش بدهید.'
+                      : 'شمارش خودکار پیامک‌های دستگاه در دسکتاپ در دسترس نیست.',
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 12),
@@ -213,7 +216,8 @@ class DashboardView extends StatelessWidget {
               child: FilledButton.tonalIcon(
                 onPressed: onSms,
                 icon: const Icon(Icons.arrow_back_rounded),
-                label: const Text('پردازش پیامک‌ها'),
+                label:
+                    Text(smsSupported ? 'پردازش پیامک‌ها' : 'بررسی دستی پیامک'),
               ),
             ),
           ],
