@@ -5,6 +5,7 @@ import 'services/pocket_theme.dart';
 import 'services/transaction_view.dart';
 import 'screens/dashboard_view.dart';
 import 'screens/pocket_navigation.dart';
+import 'screens/reports_screen.dart';
 import 'services/bank_inbox.dart';
 import 'screens/bank_sms_screen.dart';
 import 'package:flutter/material.dart';
@@ -264,6 +265,7 @@ class _LedgerScreenState extends State<LedgerScreen>
     final page = switch (destination) {
       PocketDestination.home => home,
       PocketDestination.transactions => const TransactionsListScreen(),
+      PocketDestination.reports => const ReportsScreen(),
       PocketDestination.settings => const SettingsScreen(),
     };
     return PocketNavigation(

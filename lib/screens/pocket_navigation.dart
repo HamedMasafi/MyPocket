@@ -5,6 +5,7 @@ enum PocketDestination {
   home('خانه', Icons.home_outlined, Icons.home_rounded),
   transactions(
       'تراکنش‌ها', Icons.receipt_long_outlined, Icons.receipt_long_rounded),
+  reports('گزارش‌ها', Icons.bar_chart_outlined, Icons.bar_chart_rounded),
   settings('تنظیمات', Icons.settings_outlined, Icons.settings_rounded);
 
   final String label;
@@ -51,18 +52,15 @@ class PocketNavigation extends StatelessWidget {
                       child: SizedBox(
                         height: 72,
                         child: Row(children: [
-                          Expanded(
-                              child: Row(children: [
-                            for (final item in [
-                              PocketDestination.home,
-                              PocketDestination.transactions
-                            ])
-                              Expanded(
-                                  child: _MobileItem(
-                                      item: item,
-                                      selected: selected == item,
-                                      onTap: () => onSelected(item))),
-                          ])),
+                          for (final item in [
+                            PocketDestination.home,
+                            PocketDestination.transactions,
+                          ])
+                            Expanded(
+                                child: _MobileItem(
+                                    item: item,
+                                    selected: selected == item,
+                                    onTap: () => onSelected(item))),
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             child: Tooltip(
@@ -85,13 +83,15 @@ class PocketNavigation extends StatelessWidget {
                               ),
                             ),
                           ),
-                          Expanded(
-                              child: _MobileItem(
-                                  item: PocketDestination.settings,
-                                  selected:
-                                      selected == PocketDestination.settings,
-                                  onTap: () =>
-                                      onSelected(PocketDestination.settings))),
+                          for (final item in [
+                            PocketDestination.reports,
+                            PocketDestination.settings,
+                          ])
+                            Expanded(
+                                child: _MobileItem(
+                                    item: item,
+                                    selected: selected == item,
+                                    onTap: () => onSelected(item))),
                         ]),
                       ),
                     ),
