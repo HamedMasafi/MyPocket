@@ -22,6 +22,14 @@ class FiscalStore {
     await SyncJournal().track('years', rows);
   }
 
+  Future<FiscalYear?> permittedYear(DateTime date, [DateTime? now]) async {
+    final years = await load();
+    for (final year in years) {
+      if (year.permits(date, now ?? DateTime.now())) return year;
+    }
+    return null;
+  }
+
   Future<bool> permits(DateTime date, [DateTime? now]) async {
     final years = await load();
     return years.any((y) => y.permits(date, now ?? DateTime.now()));

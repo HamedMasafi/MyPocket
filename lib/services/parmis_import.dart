@@ -1,3 +1,4 @@
+import '../models/fiscal_year.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../models/entry.dart';
@@ -8,14 +9,18 @@ import '../models/family_member.dart';
 
 enum ParmisUnit { rial, toman }
 
+enum ParmisYearMode { source, calendar }
+
 class ParmisPlan {
   final List<FinanceAccount> accounts;
   final List<FamilyMember> members;
   final List<Entry> entries;
   final List<String> warnings;
   final int smsCount;
+  final List<FiscalYear> years;
   const ParmisPlan(
-      this.accounts, this.members, this.entries, this.warnings, this.smsCount);
+      this.accounts, this.members, this.entries, this.warnings, this.smsCount,
+      {this.years = const []});
 }
 
 class ParmisImporter {
@@ -27,7 +32,8 @@ class ParmisImporter {
     161: 'people'
   };
 
-  ParmisPlan inspect(String path, ParmisUnit unit) {
+  ParmisPlan inspect(String path, ParmisUnit unit,
+      {ParmisYearMode yearMode = ParmisYearMode.source}) {
     final db = sqlite3.open(path, mode: OpenMode.readOnly);
     try {
       final tables = db
@@ -160,6 +166,47 @@ class ParmisImporter {
         return 'wallet';
       }
 
+      DateTime? fiscalDate(Object? value, {bool end = false}) {
+        final m = RegExp(r'^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$')
+            .firstMatch(value?.toString() ?? '');
+        if (m == null) return null;
+        final y = int.parse(m.group(1)!),
+            mo = int.parse(m.group(2)!),
+            d = int.parse(m.group(3)!);
+        try {
+          final max = Jalali(y, mo, 1).monthLength;
+          if (d < 1 || d > max + (end ? 1 : 0)) return null;
+          if (d > max)
+            warnings.add('روز پایان سال مالی به آخرین روز معتبر ماه تنظیم شد.');
+          return Jalali(y, mo, d > max ? max : d).toDateTime();
+        } on DateException {
+          return null;
+        }
+      }
+
+      final years = <FiscalYear>[];
+      final fiscalIds = <int, String>{};
+      if (yearMode == ParmisYearMode.source && tables.contains('FiscalYear')) {
+        final sourceYears =
+            db.select('SELECT * FROM FiscalYear ORDER BY fiscal_beginDate');
+        for (final row in sourceYears) {
+          final start = fiscalDate(row['fiscal_beginDate']);
+          final end = fiscalDate(row['fiscal_endDate'], end: true);
+          if (start == null || end == null || end.isBefore(start)) {
+            warnings.add('یک سال مالی با تاریخ نامعتبر وارد نشد.');
+            continue;
+          }
+          final id = row['fiscal_id'] as int;
+          final appId = 'parmis-fiscal-$id';
+          fiscalIds[id] = appId;
+          years.add(FiscalYear(
+              id: appId,
+              name: row['fiscal_name']?.toString() ?? 'سال مالی',
+              start: start,
+              end: end,
+              closed: row['fiscal_status'] != 1));
+        }
+      }
       final entries = <Entry>[];
       var invalid = 0, missingTime = 0, fallback = 0;
       final names = {for (final a in accounts) a.id: a.name};
@@ -222,8 +269,39 @@ class ParmisImporter {
           sourceAccountId: source,
           destinationAccountId: destination,
           memberIds: activityMembers[id]?.toList() ?? const [],
+          fiscalYearId: fiscalIds[r['Act_Fiscal_id']] ??
+              years
+                  .where((y) =>
+                      !FiscalYear.day(dateTime).isBefore(y.start) &&
+                      !FiscalYear.day(dateTime).isAfter(y.end))
+                  .firstOrNull
+                  ?.id,
         ));
       }
+      if (yearMode == ParmisYearMode.calendar || years.isEmpty) {
+        final calendarYears = entries
+            .map((e) => Jalali.fromDateTime(e.date).year)
+            .toSet()
+            .toList()
+          ..sort();
+        for (final y in calendarYears) {
+          years.add(FiscalYear(
+              id: 'parmis-calendar-$y',
+              name: y.toString(),
+              start: Jalali(y, 1, 1).toDateTime(),
+              end: Jalali(y, 12, Jalali(y, 12, 1).monthLength).toDateTime(),
+              closed: y != calendarYears.last));
+        }
+        for (var i = 0; i < entries.length; i++) {
+          final y = Jalali.fromDateTime(entries[i].date).year;
+          entries[i] = entries[i].withYear('parmis-calendar-$y');
+        }
+      }
+      if (entries.any((e) => e.fiscalYearId == null)) {
+        warnings.add(
+            'برخی تراکنش‌ها خارج از بازه سال‌های مالی پارمیس هستند. حالت سال شمسی را انتخاب کنید.');
+      }
+      warnings.add('مانده ابتدای بانک‌ها باید پس از ایمپورت تأیید شود.');
       if (invalid > 0)
         warnings.add(invalid.toString() +
             ' تراکنش با تاریخ یا مبلغ نامعتبر وارد نمی‌شود.');
@@ -240,7 +318,8 @@ class ParmisImporter {
       final smsCount = tables.contains('smsTable')
           ? db.select('SELECT count(*) AS n FROM smsTable').first['n'] as int
           : 0;
-      return ParmisPlan(accounts, members, entries, warnings, smsCount);
+      return ParmisPlan(accounts, members, entries, warnings, smsCount,
+          years: years);
     } finally {
       db.close();
     }
@@ -249,6 +328,6 @@ class ParmisImporter {
   Future<void> apply(ParmisPlan plan) async {
     // Import replaces the complete local dataset.
     await BackupService().replace(plan.accounts, plan.members, plan.entries,
-        years: [], newDataset: true);
+        years: plan.years, newDataset: true);
   }
 }

@@ -11,6 +11,7 @@ class ParmisImportScreen extends StatefulWidget {
 class _ParmisImportScreenState extends State<ParmisImportScreen> {
   final importer = ParmisImporter();
   ParmisUnit unit = ParmisUnit.rial;
+  ParmisYearMode yearMode = ParmisYearMode.source;
   String? path, error;
   ParmisPlan? plan;
   bool busy = false;
@@ -34,7 +35,7 @@ class _ParmisImportScreenState extends State<ParmisImportScreen> {
       plan = null;
     });
     try {
-      final result = importer.inspect(path!, unit);
+      final result = importer.inspect(path!, unit, yearMode: yearMode);
       if (mounted) setState(() => plan = result);
     } catch (_) {
       if (mounted)
@@ -103,11 +104,31 @@ class _ParmisImportScreenState extends State<ParmisImportScreen> {
                         inspect();
                       }
                     }),
+          DropdownButton<ParmisYearMode>(
+              value: yearMode,
+              isExpanded: true,
+              items: const [
+                DropdownMenuItem(
+                    value: ParmisYearMode.source,
+                    child: Text('سال‌های مالی پارمیس')),
+                DropdownMenuItem(
+                    value: ParmisYearMode.calendar,
+                    child: Text('گروه‌بندی بر اساس سال شمسی کامل')),
+              ],
+              onChanged: busy
+                  ? null
+                  : (v) {
+                      if (v != null) {
+                        setState(() => yearMode = v);
+                        inspect();
+                      }
+                    }),
           if (busy) const LinearProgressIndicator(),
           if (error != null) Text(error!),
           if (plan != null) ...[
             Text('حساب‌ها: ' + plan!.accounts.length.toString()),
             Text('اعضای خانواده: ' + plan!.members.length.toString()),
+            Text('سال‌های مالی: ${plan!.years.length}'),
             Text('تراکنش‌ها: ' + plan!.entries.length.toString()),
             Text('پیامک‌های موجود در پشتیبان: ' + plan!.smsCount.toString()),
             for (final warning in plan!.warnings)

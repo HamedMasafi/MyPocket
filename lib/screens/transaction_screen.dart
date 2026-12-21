@@ -13,8 +13,16 @@ class TransactionScreen extends StatefulWidget {
   final EntryKind kind;
   final int? initialRial;
   final DateTime? initialDate;
+  final Entry? existing;
+  final String? bankAccountId, smsId;
   const TransactionScreen(
-      {super.key, required this.kind, this.initialRial, this.initialDate});
+      {super.key,
+      required this.kind,
+      this.initialRial,
+      this.initialDate,
+      this.existing,
+      this.bankAccountId,
+      this.smsId});
   @override
   State<TransactionScreen> createState() => _TransactionScreenState();
 }
@@ -39,6 +47,20 @@ class _TransactionScreenState extends State<TransactionScreen> {
       remainder = widget.initialRial! % 10;
     }
     if (widget.initialDate != null) date = widget.initialDate!;
+    final old = widget.existing;
+    if (old != null) {
+      amount = old.amount;
+      remainder = old.rialRemainder;
+      date = old.date;
+      source = old.sourceAccountId;
+      destination = old.destinationAccountId;
+      selectedMembers = old.memberIds.toSet();
+      note.text = old.note;
+    } else if (widget.kind == EntryKind.expense) {
+      source = widget.bankAccountId;
+    } else if (widget.kind == EntryKind.income) {
+      destination = widget.bankAccountId;
+    }
     load();
   }
 
@@ -99,7 +121,10 @@ class _TransactionScreenState extends State<TransactionScreen> {
       setState(() => error = 'دو حساب متفاوت و مبلغ مثبت را انتخاب کنید.');
       return;
     }
-    if (!await FiscalStore().permits(date)) {
+    final year = await FiscalStore().permittedYear(date);
+    if ((widget.existing != null &&
+            !await FiscalStore().permits(widget.existing!.date)) ||
+        year == null) {
       if (mounted)
         setState(() => error =
             'سال مالی باز و معتبر لازم است. سال مالی را در تنظیمات بررسی کنید.');
@@ -111,7 +136,9 @@ class _TransactionScreenState extends State<TransactionScreen> {
     Navigator.pop(
         context,
         Entry(
-          id: newId(),
+          id: widget.existing?.id ?? newId(),
+          smsId: widget.existing?.smsId ?? widget.smsId,
+          fiscalYearId: year.id,
           kind: widget.kind,
           amount: amount,
           rialRemainder: remainder,
@@ -127,9 +154,11 @@ class _TransactionScreenState extends State<TransactionScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-            title: Text(widget.kind == EntryKind.expense
-                ? 'پرداخت جدید'
-                : 'دریافت جدید')),
+            title: Text(widget.existing != null
+                ? 'ویرایش تراکنش'
+                : widget.kind == EntryKind.expense
+                    ? 'پرداخت جدید'
+                    : 'دریافت جدید')),
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : loadError != null
@@ -219,7 +248,10 @@ class _TransactionScreenState extends State<TransactionScreen> {
                           style: TextStyle(
                               color: Theme.of(context).colorScheme.error)),
                     FilledButton(
-                        onPressed: submit, child: const Text('ثبت تراکنش')),
+                        onPressed: submit,
+                        child: Text(widget.existing == null
+                            ? 'ثبت تراکنش'
+                            : 'ذخیره تغییرات')),
                   ]),
       );
 }

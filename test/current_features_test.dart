@@ -1,3 +1,4 @@
+import 'package:mypocket/data/bank_observation_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mypocket/data/account_store.dart';
@@ -17,7 +18,11 @@ import 'package:mypocket/screens/accounts_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    BankObservationStore.testPath = ':memory:';
+  });
+  tearDown(BankObservationStore.closeForTests);
 
   test('Parmis import replaces every collection', () async {
     await FamilyStore().save([const FamilyMember(id: 'old', name: 'قدیمی')]);
@@ -48,7 +53,11 @@ void main() {
   });
   test('fiscal year gates dates and closure', () {
     final y = FiscalYear(
-        id: 'y', name: 'سال', start: DateTime(2026), end: DateTime(2027));
+        id: 'y',
+        name: 'سال',
+        start: DateTime(2026),
+        end: DateTime(2027),
+        openingsConfirmed: true);
     expect(y.permits(DateTime(2026, 5), DateTime(2026, 5)), isTrue);
     expect(y.permits(DateTime(2026, 5), DateTime(2027)), isFalse);
     expect(y.close().permits(DateTime(2026, 5), DateTime(2026, 5)), isFalse);

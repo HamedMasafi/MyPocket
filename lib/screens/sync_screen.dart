@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/sync_service.dart';
 
@@ -11,16 +10,13 @@ class SyncScreen extends StatefulWidget {
 
 class _SyncScreenState extends State<SyncScreen> {
   final service = SyncService();
-  final address = TextEditingController(),
-      port = TextEditingController(),
-      code = TextEditingController();
   StreamSubscription<void>? subscription;
-  List<String> addresses = [];
   String? status;
-  bool ready = false, busy = false, disposed = false;
+  bool ready = false, busy = false, disposed = false, prompting = false;
   @override
   void initState() {
     super.initState();
+    service.approve = incoming;
     start();
   }
 
@@ -31,20 +27,10 @@ class _SyncScreenState extends State<SyncScreen> {
         await service.stop();
         return;
       }
-      final interfaces =
-          await NetworkInterface.list(type: InternetAddressType.IPv4);
       subscription = service.changes.stream.listen((_) {
         if (mounted) setState(() {});
       });
-      if (mounted)
-        setState(() {
-          addresses = interfaces
-              .expand((i) => i.addresses)
-              .where((a) => !a.isLoopback)
-              .map((a) => a.address)
-              .toList();
-          ready = true;
-        });
+      if (mounted) setState(() => ready = true);
     } catch (_) {
       if (mounted)
         setState(() => status = 'راه‌اندازی همگام‌سازی محلی ناموفق بود.');
@@ -54,48 +40,61 @@ class _SyncScreenState extends State<SyncScreen> {
   @override
   void dispose() {
     disposed = true;
+    service.approve = null;
     subscription?.cancel();
     service.stop();
-    address.dispose();
-    port.dispose();
-    code.dispose();
     super.dispose();
   }
 
-  Future<void> run(bool join) async {
-    final p = int.tryParse(port.text);
-    if (address.text.trim().isEmpty ||
-        p == null ||
-        p < 1 ||
-        p > 65535 ||
-        code.text.length != 6) {
-      setState(
-          () => status = 'نشانی، پورت و کد شش‌رقمی دستگاه مقابل را وارد کنید.');
-      return;
+  Future<bool> incoming(String name, bool join) async {
+    if (!mounted || prompting || busy) return false;
+    prompting = true;
+    try {
+      return await showDialog<bool>(
+              context: context,
+              builder: (context) => AlertDialog(
+                      title: const Text('درخواست همگام‌سازی'),
+                      content: Text(join
+                          ? '$name درخواست دریافت اطلاعات این دستگاه را دارد.'
+                          : '$name درخواست همگام‌سازی تغییرات را دارد.'),
+                      actions: [
+                        TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: const Text('رد')),
+                        FilledButton(
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('تأیید'))
+                      ])) ??
+          false;
+    } finally {
+      prompting = false;
     }
-    if (join) {
-      final ok = await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-                  title: const Text('پیوستن به دستگاه؟'),
-                  content: const Text(
-                      'اطلاعات فعلی این دستگاه با اطلاعات دستگاه مقابل جایگزین می‌شود.'),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text('انصراف')),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
-                        child: const Text('جایگزینی'))
-                  ]));
-      if (ok != true || !mounted) return;
-    }
+  }
+
+  Future<void> connect(SyncPeer peer) async {
+    final join = peer.dataset != service.dataset;
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+                title: Text('همگام‌سازی با ${peer.name}؟'),
+                content: Text(join
+                    ? 'اطلاعات این دستگاه با اطلاعات دستگاه مقابل جایگزین می‌شود.'
+                    : 'تغییرات هر دو دستگاه همگام می‌شوند.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('انصراف')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('تأیید و شروع'))
+                ]));
+    if (ok != true || !mounted) return;
     setState(() {
       busy = true;
       status = null;
     });
     try {
-      await service.sync(address.text.trim(), p, code.text.trim(), join: join);
+      await service.sync(peer.address, peer.port, peer.code, join: join);
       if (mounted) setState(() => status = 'همگام‌سازی انجام شد.');
     } catch (e) {
       if (mounted)
@@ -108,48 +107,22 @@ class _SyncScreenState extends State<SyncScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('همگام‌سازی محلی')),
-        body: ListView(padding: const EdgeInsets.all(16), children: [
-          const Text(
-              'هر دو دستگاه باید این صفحه را در شبکه مشترک باز کنند. انتقال در شبکه محلی رمزگذاری نشده است.'),
-          if (ready) ...[
+      appBar: AppBar(title: const Text('همگام‌سازی محلی')),
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        const Text(
+            'صفحه همگام‌سازی را در هر دو دستگاه روی شبکه مشترک باز کنید. انتقال محلی فعلاً رمزگذاری نشده است.'),
+        if (ready) ...[
+          const ListTile(title: Text('دستگاه‌های پیدا شده')),
+          if (service.peers.isEmpty) const Text('در انتظار دستگاه دیگر…'),
+          for (final peer in service.peers.values)
             Card(
                 child: ListTile(
-                    title: const Text('مشخصات این دستگاه'),
-                    subtitle: SelectableText(
-                        'نشانی‌ها: ${addresses.join(' ، ')}\nپورت: ${service.server!.port}\nکد: ${service.code}'))),
-            const Text('دستگاه‌های پیدا شده'),
-            for (final peer in service.peers.values)
-              ListTile(
-                  title: Text(peer.name),
-                  subtitle: Text(peer.endpoint),
-                  onTap: () => setState(() {
-                        address.text = peer.address;
-                        port.text = peer.port.toString();
-                      })),
-            TextField(
-                controller: address,
-                decoration:
-                    const InputDecoration(labelText: 'نشانی دستگاه مقابل')),
-            TextField(
-                controller: port,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'پورت')),
-            TextField(
-                controller: code,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                decoration:
-                    const InputDecoration(labelText: 'کد دستگاه مقابل')),
-            FilledButton(
-                onPressed: busy ? null : () => run(false),
-                child: const Text('همگام‌سازی تغییرات')),
-            OutlinedButton(
-                onPressed: busy ? null : () => run(true),
-                child: const Text('پیوستن و جایگزینی اطلاعات این دستگاه')),
-          ],
-          if (busy) const LinearProgressIndicator(),
-          if (status != null) Text(status!),
-        ]),
-      );
+                    leading: const Icon(Icons.devices),
+                    title: Text(peer.name),
+                    trailing: const Icon(Icons.sync),
+                    onTap: busy || prompting ? null : () => connect(peer))),
+        ],
+        if (busy) const LinearProgressIndicator(),
+        if (status != null) Text(status!),
+      ]));
 }

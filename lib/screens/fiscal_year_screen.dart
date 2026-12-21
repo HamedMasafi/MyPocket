@@ -1,3 +1,6 @@
+import '../data/entry_store.dart';
+import '../models/entry.dart';
+import 'opening_balances_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../data/fiscal_store.dart';
@@ -14,6 +17,7 @@ class FiscalYearScreen extends StatefulWidget {
 
 class _FiscalYearScreenState extends State<FiscalYearScreen> {
   List<FiscalYear> years = [];
+  List<Entry> entries = [];
   bool loading = true;
   @override
   void initState() {
@@ -23,9 +27,11 @@ class _FiscalYearScreenState extends State<FiscalYearScreen> {
 
   Future<void> load() async {
     final result = await FiscalStore().load();
+    final e = await EntryStore().load();
     if (mounted)
       setState(() {
         years = result;
+        entries = e;
         loading = false;
       });
   }
@@ -38,7 +44,16 @@ class _FiscalYearScreenState extends State<FiscalYearScreen> {
   Future<void> create() async {
     final result = await showDialog<FiscalYear>(
         context: context, builder: (_) => FiscalYearDialog(existing: years));
-    if (result != null && mounted) await save([...years, result]);
+    if (result != null && mounted) {
+      await save([...years, result]);
+      if (mounted) await openings(result);
+    }
+  }
+
+  Future<void> openings(FiscalYear year) async {
+    await Navigator.of(context).push(MaterialPageRoute<bool>(
+        builder: (_) => OpeningBalancesScreen(year: year)));
+    if (mounted) await load();
   }
 
   Future<void> close(FiscalYear year) async {
@@ -73,15 +88,27 @@ class _FiscalYearScreenState extends State<FiscalYearScreen> {
                 if (years.isEmpty) const Text('ابتدا یک سال مالی تعریف کنید.'),
                 for (final y in years)
                   Card(
-                      child: ListTile(
-                          title: Text(y.name),
-                          subtitle: Text(
-                              '${formatJalali(y.start)} تا ${formatJalali(y.end)} · ${y.closed ? 'بسته' : 'باز'}'),
-                          trailing: y.closed
-                              ? null
-                              : TextButton(
-                                  onPressed: () => close(y),
-                                  child: const Text('بستن')))),
+                      child: Column(children: [
+                    ListTile(
+                        title: Text(y.name),
+                        subtitle: Text(
+                            '${formatJalali(y.start)} تا ${formatJalali(y.end)} · ${y.closed ? 'بسته' : y.openingsConfirmed ? 'باز' : 'در انتظار تأیید مانده'}')),
+                    Text(
+                        '${entries.where((e) => e.fiscalYearId == y.id).length} تراکنش'),
+                    if (y.closed && !y.openingsConfirmed)
+                      TextButton(
+                          onPressed: () => openings(y),
+                          child: const Text('تأیید مانده بانک‌ها')),
+                    if (!y.closed)
+                      Wrap(children: [
+                        TextButton(
+                            onPressed: () => openings(y),
+                            child: const Text('تأیید مانده بانک‌ها')),
+                        TextButton(
+                            onPressed: () => close(y),
+                            child: const Text('بستن سال')),
+                      ]),
+                  ])),
               ]),
       );
 }

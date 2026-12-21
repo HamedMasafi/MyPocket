@@ -8,13 +8,19 @@ class SmsMatch {
   final int amount;
   final String unit;
   final String? balance;
+  final int? balanceRial;
   final String? card;
   final String? date;
   final String? time;
   final DateTime? transactionDate;
 
   const SmsMatch(this.bankId, this.kind, this.amount, this.unit,
-      {this.balance, this.card, this.date, this.time, this.transactionDate});
+      {this.balance,
+      this.balanceRial,
+      this.card,
+      this.date,
+      this.time,
+      this.transactionDate});
 }
 
 String normalizeSmsDigits(String text) {
@@ -97,9 +103,15 @@ class SmsPatterns {
         final amount = int.tryParse(
             (field('amount') ?? '').replaceAll(',', '').replaceAll('٬', ''));
         if (amount == null || amount <= 0) continue;
+        final balance = extract('balance');
+        final balanceValue = int.tryParse(
+            (balance ?? '').replaceAll(',', '').replaceAll('٬', ''));
         matches.add(SmsMatch(
             bank['bankId'] as String, kind as String, amount, unit as String,
-            balance: extract('balance'),
+            balance: balance,
+            balanceRial: balanceValue == null
+                ? null
+                : balanceValue * (unit == 'toman' ? 10 : 1),
             card: extract('card'),
             date: date,
             time: time,

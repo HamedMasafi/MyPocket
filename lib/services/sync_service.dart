@@ -1,3 +1,5 @@
+import '../models/bank_observation.dart';
+import '../data/bank_observation_store.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -15,9 +17,10 @@ import 'sync_journal.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SyncPeer {
-  final String address, name, device;
+  final String address, name, device, code, dataset;
   final int port;
-  const SyncPeer(this.address, this.port, this.name, this.device);
+  const SyncPeer(
+      this.address, this.port, this.name, this.device, this.code, this.dataset);
   String get endpoint => '$address:$port';
 }
 
@@ -34,6 +37,7 @@ class SyncService {
   String device = '';
   String dataset = '';
   bool applying = false;
+  Future<bool> Function(String name, bool join)? approve;
   final seen = <String, DateTime>{};
 
   Future<Map<String, Json>> snapshot() async {
@@ -45,6 +49,8 @@ class SyncService {
         'entries', (await EntryStore().load()).map((a) => a.toJson()).toList());
     await journal.track(
         'years', (await FiscalStore().load()).map((a) => a.toJson()).toList());
+    await journal.track('observations',
+        (await BankObservationStore().load()).map((a) => a.toJson()).toList());
     return journal.read();
   }
 
@@ -73,7 +79,12 @@ class SyncService {
           final port = data['port'] as int;
           if (port < 1 || port > 65535) return;
           peers[id] = SyncPeer(
-              packet.address.address, port, data['name'] as String, id);
+              packet.address.address,
+              port,
+              data['name'] as String,
+              id,
+              data['code'] as String,
+              data['dataset'] as String);
           seen[id] = DateTime.now();
           changes.add(null);
         } catch (_) {}
@@ -83,7 +94,9 @@ class SyncService {
           'app': 'mypocket-sync-1',
           'device': device,
           'name': Platform.localHostname,
-          'port': server!.port
+          'port': server!.port,
+          'code': code,
+          'dataset': dataset
         }));
         socket.send(bytes, InternetAddress('255.255.255.255'), discoveryPort);
         for (final id in seen.keys.toList()) {
@@ -98,7 +111,7 @@ class SyncService {
       announce();
       timer = Timer.periodic(const Duration(seconds: 3), (_) => announce());
     } catch (_) {
-      // Manual address entry remains available when broadcast is unavailable.
+      // Discovery requires a network that permits local broadcasts.
     }
   }
 
@@ -132,7 +145,8 @@ class SyncService {
           accounts,
           rows('members', FamilyMember.fromJson),
           rows('entries', Entry.fromJson),
-          years: rows('years', FiscalYear.fromJson));
+          years: rows('years', FiscalYear.fromJson),
+          observations: rows('observations', BankObservation.fromJson));
       await journal.write(records);
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(SyncJournal.datasetKey, datasetId);
@@ -151,6 +165,13 @@ class SyncService {
       final body = jsonDecode(await utf8.decoder.bind(request).join())
           as Map<String, dynamic>;
       if (body['code'] != code) {
+        request.response.statusCode = 403;
+        return;
+      }
+      final confirm = approve;
+      if (confirm == null ||
+          !await confirm(
+              body['name'] as String? ?? 'دستگاه', body['join'] == true)) {
         request.response.statusCode = 403;
         return;
       }
@@ -189,6 +210,7 @@ class SyncService {
       request.headers.contentType = ContentType.json;
       request.write(jsonEncode({
         'code': pairingCode,
+        'name': Platform.localHostname,
         'dataset': dataset,
         'join': join,
         if (!join) 'records': local

@@ -1,3 +1,8 @@
+import 'models/fiscal_year.dart';
+import 'dart:async';
+import 'services/theme_mode.dart';
+import 'services/bank_inbox.dart';
+import 'screens/bank_sms_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/account_store.dart';
@@ -28,31 +33,41 @@ String digits(String value) {
   return result;
 }
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppTheme.load();
   runApp(const MyPocketApp());
 }
 
 class MyPocketApp extends StatelessWidget {
   const MyPocketApp({super.key});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'MyPocket',
-        locale: const Locale('fa'),
-        supportedLocales: const [Locale('fa'), Locale('en')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        theme: ThemeData(
-            colorScheme:
-                ColorScheme.fromSeed(seedColor: const Color(0xff087f8c)),
-            useMaterial3: true,
-            fontFamily: 'Vazirmatn'),
-        home: const LedgerScreen(),
-      );
+  Widget build(BuildContext context) => ValueListenableBuilder<ThemeMode>(
+      valueListenable: AppTheme.mode,
+      builder: (context, mode, _) => MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'MyPocket',
+            locale: const Locale('fa'),
+            supportedLocales: const [Locale('fa'), Locale('en')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            theme: ThemeData(
+                colorScheme:
+                    ColorScheme.fromSeed(seedColor: const Color(0xff087f8c)),
+                useMaterial3: true,
+                fontFamily: 'Vazirmatn'),
+            darkTheme: ThemeData(
+                colorScheme: ColorScheme.fromSeed(
+                    seedColor: const Color(0xff087f8c),
+                    brightness: Brightness.dark),
+                useMaterial3: true,
+                fontFamily: 'Vazirmatn'),
+            themeMode: mode,
+            home: const LedgerScreen(),
+          ));
 }
 
 class LedgerScreen extends StatefulWidget {
@@ -61,25 +76,70 @@ class LedgerScreen extends StatefulWidget {
   State<LedgerScreen> createState() => _LedgerScreenState();
 }
 
-class _LedgerScreenState extends State<LedgerScreen> {
+class _LedgerScreenState extends State<LedgerScreen>
+    with WidgetsBindingObserver {
   List<Entry> entries = [];
   List<FinanceAccount> accounts = [];
+  List<FiscalYear> years = [];
   bool loading = true, weekly = true, busy = false;
   String? error;
+  Timer? smsTimer;
+  int? pendingSms;
+  bool smsPermission = false, checkingSms = false;
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (BankInbox.supported)
+      smsTimer =
+          Timer.periodic(const Duration(seconds: 60), (_) => refreshSms());
     load();
+  }
+
+  @override
+  void dispose() {
+    smsTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) refreshSms();
+  }
+
+  Future<void> refreshSms() async {
+    if (!BankInbox.supported || checkingSms) return;
+    checkingSms = true;
+    try {
+      final inbox = BankInbox();
+      final allowed = await inbox.permission();
+      final pending = allowed
+          ? await inbox.pending(await EntryStore().load())
+          : <BankMessage>[];
+      if (mounted)
+        setState(() {
+          smsPermission = allowed;
+          pendingSms = pending.length;
+        });
+    } catch (_) {
+      if (mounted) setState(() => pendingSms = null);
+    } finally {
+      checkingSms = false;
+    }
   }
 
   Future<void> load() async {
     try {
       final a = await AccountStore().load();
       final e = await EntryStore().load();
+      final y = await FiscalStore().load();
+      if (BankInbox.supported) refreshSms();
       if (mounted)
         setState(() {
           accounts = a;
           entries = e;
+          years = y;
           loading = false;
           error = null;
         });
@@ -250,8 +310,22 @@ class _LedgerScreenState extends State<LedgerScreen> {
                                           leading: AccountAvatar(account: bank),
                                           title: Text(bank.name),
                                           subtitle: Text(
-                                              '${formatRial(accountBalance(bank, entries))} تومان')),
+                                              '${formatRial(balanceAt(bank, entries, years, DateTime.now()))} تومان')),
                                   ]))),
+                      if (BankInbox.supported)
+                        Card(
+                            child: ListTile(
+                          leading: const Icon(Icons.sms_outlined),
+                          title: const Text('پیامک‌های بانکی ثبت‌نشده'),
+                          subtitle: Text(!smsPermission
+                              ? 'مجوز خواندن پیامک لازم است'
+                              : pendingSms == null
+                                  ? 'در حال بررسی'
+                                  : '$pendingSms پیامک'),
+                          trailing: TextButton(
+                              onPressed: () => open(const BankSmsScreen()),
+                              child: const Text('پردازش')),
+                        )),
                       OutlinedButton.icon(
                           onPressed: () => open(const TransactionsListScreen()),
                           icon: const Icon(Icons.list_alt),

@@ -52,6 +52,12 @@ void main() {
     final plan = ParmisImporter().inspect(samplePath!, ParmisUnit.rial);
     expect(plan.entries, isNotEmpty);
     expect(plan.members, isNotEmpty);
+    expect(plan.years, isNotEmpty);
+    expect(plan.entries.where((e) => e.fiscalYearId != null), isNotEmpty);
+    final calendar = ParmisImporter().inspect(samplePath, ParmisUnit.rial,
+        yearMode: ParmisYearMode.calendar);
+    expect(calendar.years, isNotEmpty);
+    expect(calendar.entries.every((e) => e.fiscalYearId != null), isTrue);
     final banks = Directory('assets/sms_patterns')
         .listSync()
         .whereType<File>()

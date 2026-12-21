@@ -44,3 +44,13 @@ String? bankLogoKey(String? name) {
   if (n.contains('مهرایران') || n == 'مهر') return 'mehr';
   return null;
 }
+
+String smsCatalogKey(String id) => id == 'khavar' ? 'khavarmiane' : id;
+String? smsSenderHint(String sender, Iterable<String> ids) {
+  final logo = bankLogoKey(sender);
+  final lower = sender.toLowerCase();
+  for (final id in ids) {
+    if (smsCatalogKey(id) == logo || lower == id.toLowerCase()) return id;
+  }
+  return null;
+}

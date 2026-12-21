@@ -1,3 +1,5 @@
+import 'transaction_screen.dart';
+import '../data/fiscal_store.dart';
 import 'package:flutter/material.dart';
 import '../models/entry.dart';
 import '../models/finance_account.dart';
@@ -54,6 +56,23 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
           end = FiscalYear.day(d);
         }
       });
+  }
+
+  Future<void> edit(Entry e) async {
+    if (!await FiscalStore().permits(e.date)) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('سال مالی این تراکنش بسته یا منقضی شده است.')));
+      return;
+    }
+    if (!mounted) return;
+    final result = await Navigator.of(context).push<Entry>(MaterialPageRoute(
+        builder: (_) => TransactionScreen(kind: e.kind, existing: e)));
+    if (result == null || !mounted) return;
+    final current = await EntryStore().load();
+    await EntryStore()
+        .save(current.map((x) => x.id == e.id ? result : x).toList());
+    await load();
   }
 
   Future<void> remove(Entry e) async {
@@ -143,10 +162,17 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
                       title: Text(e.category),
                       subtitle: Text(
                           '${formatJalali(e.date)} · ${e.note}\n${e.amountInRial / 10} تومان'),
-                      trailing: IconButton(
-                          tooltip: 'حذف',
-                          icon: const Icon(Icons.delete_outline),
-                          onPressed: () => remove(e))),
+                      trailing: PopupMenuButton<String>(
+                          onSelected: (action) {
+                            if (action == 'edit') edit(e);
+                            if (action == 'delete') remove(e);
+                          },
+                          itemBuilder: (_) => const [
+                                PopupMenuItem(
+                                    value: 'edit', child: Text('ویرایش')),
+                                PopupMenuItem(
+                                    value: 'delete', child: Text('حذف')),
+                              ])),
               ]));
   }
 }

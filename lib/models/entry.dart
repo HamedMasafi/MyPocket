@@ -12,6 +12,7 @@ class Entry {
   final String? sourceAccountId;
   final String? destinationAccountId;
   final List<String> memberIds;
+  final String? smsId, fiscalYearId;
 
   const Entry({
     required this.id,
@@ -24,7 +25,23 @@ class Entry {
     this.sourceAccountId,
     this.destinationAccountId,
     this.memberIds = const [],
+    this.smsId,
+    this.fiscalYearId,
   });
+
+  Entry withYear(String? yearId) => Entry(
+      id: id,
+      kind: kind,
+      amount: amount,
+      rialRemainder: rialRemainder,
+      category: category,
+      note: note,
+      date: date,
+      sourceAccountId: sourceAccountId,
+      destinationAccountId: destinationAccountId,
+      memberIds: memberIds,
+      smsId: smsId,
+      fiscalYearId: yearId);
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -37,6 +54,8 @@ class Entry {
         'sourceAccountId': sourceAccountId,
         'destinationAccountId': destinationAccountId,
         'memberIds': memberIds,
+        'smsId': smsId,
+        'fiscalYearId': fiscalYearId,
       };
 
   factory Entry.fromJson(Map<String, dynamic> json) => Entry(
@@ -49,6 +68,8 @@ class Entry {
         date: DateTime.parse(json['date'] as String),
         sourceAccountId: json['sourceAccountId'] as String?,
         destinationAccountId: json['destinationAccountId'] as String?,
+        smsId: json['smsId'] as String?,
+        fiscalYearId: json['fiscalYearId'] as String?,
         memberIds: (json['memberIds'] as List?)?.cast<String>() ?? const [],
       );
 }

@@ -1,3 +1,5 @@
+import '../models/fiscal_year.dart';
+import '../models/bank_observation.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../models/entry.dart';
 import '../models/finance_account.dart';
@@ -31,4 +33,61 @@ int accountBalance(FinanceAccount account, List<Entry> entries) {
     if (e.destinationAccountId == account.id) balance += e.amountInRial;
   }
   return balance;
+}
+
+int accountMovement(String id, List<Entry> entries,
+    {DateTime? from, DateTime? through}) {
+  var total = 0;
+  for (final e in entries) {
+    if (from != null && e.date.isBefore(from)) continue;
+    if (through != null && e.date.isAfter(through)) continue;
+    if (e.sourceAccountId == id) total -= e.amountInRial;
+    if (e.destinationAccountId == id) total += e.amountInRial;
+  }
+  return total;
+}
+
+int balanceAt(FinanceAccount account, List<Entry> entries,
+    List<FiscalYear> years, DateTime at) {
+  final anchors = years
+      .where((y) =>
+          y.openingsConfirmed &&
+          y.bankOpeningRial.containsKey(account.id) &&
+          !FiscalYear.day(at).isBefore(FiscalYear.day(y.start)))
+      .toList()
+    ..sort((a, b) => b.start.compareTo(a.start));
+  if (anchors.isEmpty)
+    return account.openingBalance * 10 +
+        accountMovement(account.id, entries, through: at);
+  final y = anchors.first;
+  return y.bankOpeningRial[account.id]! +
+      accountMovement(account.id, entries,
+          from: FiscalYear.day(y.start), through: at);
+}
+
+// An observed balance is a proposal only. The user must confirm the opening.
+int suggestedOpening(
+    FinanceAccount account,
+    FiscalYear year,
+    List<Entry> entries,
+    List<FiscalYear> years,
+    List<BankObservation> observations) {
+  final start = FiscalYear.day(year.start);
+  final candidates = observations
+      .where((o) =>
+          o.accountId == account.id &&
+          !o.at.isBefore(start) &&
+          !FiscalYear.day(o.at).isAfter(FiscalYear.day(year.end)))
+      .toList()
+    ..sort((a, b) => b.at.compareTo(a.at));
+  if (candidates.isNotEmpty) {
+    final o = candidates.first;
+    return o.balanceRial -
+        accountMovement(account.id, entries, from: start, through: o.at);
+  }
+  return balanceAt(
+      account,
+      entries,
+      years.where((y) => y.id != year.id).toList(),
+      start.subtract(const Duration(microseconds: 1)));
 }
