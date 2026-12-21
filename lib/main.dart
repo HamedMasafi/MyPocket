@@ -73,7 +73,7 @@ class _LedgerScreenState extends State<LedgerScreen>
   bool loading = true, weekly = true, busy = false;
   String? error;
   Timer? smsTimer;
-  int? pendingSms;
+  int? pendingSms, pendingSmsToday;
   bool smsPermission = false, checkingSms = false;
   @override
   void initState() {
@@ -110,9 +110,20 @@ class _LedgerScreenState extends State<LedgerScreen>
         setState(() {
           smsPermission = allowed;
           pendingSms = pending.length;
+          final now = DateTime.now();
+          pendingSmsToday = pending.where((message) {
+            final received = message.received;
+            return received.year == now.year &&
+                received.month == now.month &&
+                received.day == now.day;
+          }).length;
         });
     } catch (_) {
-      if (mounted) setState(() => pendingSms = null);
+      if (mounted)
+        setState(() {
+          pendingSms = null;
+          pendingSmsToday = null;
+        });
     } finally {
       checkingSms = false;
     }
@@ -247,6 +258,7 @@ class _LedgerScreenState extends State<LedgerScreen>
                       : null,
                   smsPermission: smsPermission,
                   pendingSms: pendingSms,
+                  pendingSmsToday: pendingSmsToday,
                   onRefresh: load,
                 ),
     );

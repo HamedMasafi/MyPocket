@@ -12,7 +12,7 @@ class DashboardView extends StatelessWidget {
   final List<FinanceAccount> banks;
   final Map<String, int> balances;
   final bool weekly, smsPermission;
-  final int? pendingSms;
+  final int? pendingSms, pendingSmsToday;
   final ValueChanged<bool> onPeriodChanged;
   final VoidCallback onTransactions;
   final Future<void> Function() onRefresh;
@@ -29,6 +29,7 @@ class DashboardView extends StatelessWidget {
     required this.weekly,
     required this.smsPermission,
     required this.pendingSms,
+    this.pendingSmsToday,
     required this.onPeriodChanged,
     required this.onTransactions,
     required this.onRefresh,
@@ -166,6 +167,59 @@ class DashboardView extends StatelessWidget {
         ));
   }
 
+  Widget smsCard(BuildContext context) {
+    final theme = Theme.of(context);
+    String count(int? value) => value == null ? '—' : displayToman(value * 10);
+    Widget metric(String label, int? value) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: theme.textTheme.labelMedium),
+              const SizedBox(height: 4),
+              Text(count(value),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.primary)),
+            ]),
+          ),
+        );
+    return section(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const PocketSectionTitle(
+                title: 'پیامک‌های بانکی', icon: Icons.sms_rounded),
+            const SizedBox(height: 12),
+            if (smsPermission)
+              Row(children: [
+                metric('کل پردازش‌نشده', pendingSms),
+                const SizedBox(width: 10),
+                metric('امروز', pendingSmsToday),
+              ])
+            else
+              Text(
+                  'برای شمارش پیامک‌ها، مجوز خواندن پیامک را در صفحه پردازش بدهید.',
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.tonalIcon(
+                onPressed: onSms,
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: const Text('پردازش پیامک‌ها'),
+              ),
+            ),
+          ],
+        ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -181,24 +235,6 @@ class DashboardView extends StatelessWidget {
           onTap: onTransactions,
         ),
       ),
-      if (onSms != null) ...[
-        const SizedBox(height: 12),
-        Card(
-          margin: EdgeInsets.zero,
-          child: ListTile(
-            leading: const PocketIcon(
-                icon: Icons.sms_rounded, color: Color(0xff087c69)),
-            title: const Text('پیامک‌های بانکی ثبت‌نشده'),
-            subtitle: Text(!smsPermission
-                ? 'مجوز خواندن پیامک لازم است'
-                : pendingSms == null
-                    ? 'در حال بررسی'
-                    : '${displayToman(pendingSms! * 10)} پیامک'),
-            trailing: const Icon(Icons.chevron_left_rounded),
-            onTap: onSms,
-          ),
-        ),
-      ],
     ]);
     return RefreshIndicator(
       onRefresh: onRefresh,
@@ -214,6 +250,10 @@ class DashboardView extends StatelessWidget {
                 children: [
                   _MonthOverview(
                       income: money(income), expense: money(expense)),
+                  if (onSms != null) ...[
+                    const SizedBox(height: 16),
+                    smsCard(context),
+                  ],
                   const SizedBox(height: 20),
                   LayoutBuilder(builder: (context, constraints) {
                     if (constraints.maxWidth >= 700) {
