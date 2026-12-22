@@ -4,11 +4,13 @@
   "rules": [
     {
       "kind": "expense",
+      "requiresHint": true,
       "pattern": "برداشت\\s*[:：]\\s*(?<amount>[0-9۰-۹٠-٩,٬]+)\\s*ریال",
       "unit": "rial"
     },
     {
       "kind": "income",
+      "requiresHint": true,
       "pattern": "واریز\\s*[:：]\\s*(?<amount>[0-9۰-۹٠-٩,٬]+)\\s*ریال",
       "unit": "rial"
     }

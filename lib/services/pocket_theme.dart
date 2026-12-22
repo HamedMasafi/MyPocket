@@ -195,7 +195,7 @@ class PocketField extends StatelessWidget {
               color: theme.colorScheme.onSurface,
             )),
         trailing:
-            Icon(Icons.chevron_left_rounded, color: theme.colorScheme.outline),
+            Icon(Icons.arrow_forward_rounded, color: theme.colorScheme.outline),
         onTap: onTap,
       ),
     );

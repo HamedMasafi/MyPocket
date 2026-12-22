@@ -162,14 +162,14 @@ class _CardAlbumScreenState extends State<CardAlbumScreen> {
                                   onPressed: selected > 0
                                       ? () => goTo(selected - 1)
                                       : null,
-                                  icon: const Icon(Icons.chevron_right)),
+                                  icon: const Icon(Icons.arrow_back)),
                               Text('${selected + 1} از ${cards.length}'),
                               IconButton(
                                   tooltip: 'بعدی',
                                   onPressed: selected + 1 < cards.length
                                       ? () => goTo(selected + 1)
                                       : null,
-                                  icon: const Icon(Icons.chevron_left)),
+                                  icon: const Icon(Icons.arrow_forward)),
                             ]),
                         Padding(
                             padding: const EdgeInsets.all(16),

@@ -28,41 +28,88 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
   bool busy = false, searched = false;
   String? error;
 
-  void preset(int period) {
-    final now = DateTime.now();
-    DateTime from;
-    if (period == 30) {
-      final j = Jalali.fromDateTime(now);
-      final y = j.month == 1 ? j.year - 1 : j.year;
-      final m = j.month == 1 ? 12 : j.month - 1;
-      final last = Jalali(y, m, 1).monthLength;
-      from = Jalali(y, m, j.day > last ? last : j.day).toDateTime();
-    } else {
-      from = now.subtract(Duration(days: period - 1));
+  @override
+  void initState() {
+    super.initState();
+    if (BankInbox.supported) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (mounted && await inbox.permission() && mounted) {
+          start = DateTime(1970);
+          end = DateTime.now();
+          await search(request: false);
+        }
+      });
     }
-    setState(() {
-      start = from;
-      end = now;
-      searched = false;
-      messages = [];
-      error = null;
-    });
   }
 
-  Future<void> pick(bool first) async {
-    final d = await showDialog<DateTime>(
+  Future<void> identify() async {
+    var from = DateTime.now();
+    var until = DateTime.now();
+    void preset(int period) {
+      final now = DateTime.now();
+      until = now;
+      if (period == 30) {
+        final j = Jalali.fromDateTime(now);
+        final y = j.month == 1 ? j.year - 1 : j.year;
+        final m = j.month == 1 ? 12 : j.month - 1;
+        final last = Jalali(y, m, 1).monthLength;
+        from = Jalali(y, m, j.day > last ? last : j.day).toDateTime();
+      } else {
+        from = now.subtract(Duration(days: period - 1));
+      }
+    }
+
+    final ok = await showDialog<bool>(
         context: context,
-        builder: (_) => JalaliTumbler(initial: first ? start : end));
-    if (d != null && mounted)
-      setState(() {
-        if (first) {
-          start = d;
-        } else {
-          end = d;
-        }
-        searched = false;
-        messages = [];
-      });
+        builder: (context) => StatefulBuilder(
+            builder: (context, update) => AlertDialog(
+                  title: const Text('بازه شناسایی پیامک'),
+                  content: SingleChildScrollView(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Wrap(spacing: 8, children: [
+                      for (final p in const [
+                        (1, 'امروز'),
+                        (3, 'سه روز اخیر'),
+                        (7, 'یک هفته اخیر'),
+                        (30, 'یک ماه اخیر')
+                      ])
+                        ActionChip(
+                            label: Text(p.$2),
+                            onPressed: () => update(() => preset(p.$1))),
+                    ]),
+                    for (final first in [true, false])
+                      ListTile(
+                          title: Text(first ? 'تاریخ شروع' : 'تاریخ پایان'),
+                          subtitle: Text(formatJalali(first ? from : until)),
+                          onTap: () async {
+                            final d = await showDialog<DateTime>(
+                                context: context,
+                                builder: (_) => JalaliTumbler(
+                                    initial: first ? from : until));
+                            if (d != null && context.mounted)
+                              update(() {
+                                if (first) {
+                                  from = d;
+                                } else {
+                                  until = d;
+                                }
+                              });
+                          }),
+                  ])),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('انصراف')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('شروع شناسایی')),
+                  ],
+                )));
+    if (ok == true && mounted) {
+      start = from;
+      end = until;
+      await search();
+    }
   }
 
   Future<void> search({bool request = true}) async {
@@ -215,29 +262,10 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                     'بازه زمانی را انتخاب کنید و تراکنش‌های بانکی را بررسی کنید.',
                 icon: Icons.sms_rounded,
               ),
-              Wrap(spacing: 8, children: [
-                for (final p in const [
-                  (1, 'امروز'),
-                  (3, 'سه روز اخیر'),
-                  (7, 'یک هفته اخیر'),
-                  (30, 'یک ماه اخیر')
-                ])
-                  ActionChip(
-                      label: Text(p.$2),
-                      onPressed: busy ? null : () => preset(p.$1)),
-              ]),
-              ListTile(
-                  title: const Text('تاریخ شروع'),
-                  subtitle: Text(formatJalali(start)),
-                  onTap: busy ? null : () => pick(true)),
-              ListTile(
-                  title: const Text('تاریخ پایان'),
-                  subtitle: Text(formatJalali(end)),
-                  onTap: busy ? null : () => pick(false)),
               FilledButton.icon(
-                  onPressed: busy ? null : () => search(),
-                  icon: const Icon(Icons.sms),
-                  label: const Text('خواندن پیامک‌ها')),
+                  onPressed: busy ? null : identify,
+                  icon: const Icon(Icons.manage_search_rounded),
+                  label: const Text('شناسایی')),
               if (busy) const LinearProgressIndicator(),
               if (error != null) Text(error!),
               if (searched && messages.isEmpty)

@@ -179,15 +179,21 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                                           '${bank.name} · ${formatJalali(o.at)} ${o.at.hour.toString().padLeft(2, '0')}:${o.at.minute.toString().padLeft(2, '0')}'),
                                       Text(
                                           'واقعی: ${formatToman(o.balanceRial)} تومان'),
-                                      Text(
-                                          'برنامه: ${formatToman(calculated)} تومان'),
-                                      Text(
-                                          'اختلاف: ${formatToman(diff)} تومان'),
-                                      if (diff != 0)
-                                        TextButton(
-                                            onPressed: () => reconcile(o, bank),
-                                            child:
-                                                const Text('ثبت سند اصلاحی')),
+                                      if (o.source.startsWith('merged:'))
+                                        const Text(
+                                            'مانده تاریخی بایگانی‌شده پس از ترکیب')
+                                      else ...[
+                                        Text(
+                                            'برنامه: ${formatToman(calculated)} تومان'),
+                                        Text(
+                                            'اختلاف: ${formatToman(diff)} تومان'),
+                                        if (diff != 0)
+                                          TextButton(
+                                              onPressed: () =>
+                                                  reconcile(o, bank),
+                                              child:
+                                                  const Text('ثبت سند اصلاحی')),
+                                      ],
                                     ])));
                       }),
                 ]));

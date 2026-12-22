@@ -121,7 +121,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
           subtitle: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis),
           onTap: tap,
           trailing: reset == null
-              ? const Icon(Icons.chevron_left)
+              ? const Icon(Icons.arrow_forward)
               : IconButton(
                   tooltip: 'پاک کردن',
                   onPressed: reset,

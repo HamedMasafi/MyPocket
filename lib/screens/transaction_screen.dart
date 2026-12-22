@@ -58,7 +58,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
       destination = old.destinationAccountId;
       selectedMembers = old.memberIds.toSet();
       note.text = old.note;
-    } else if (widget.kind == EntryKind.expense) {
+    } else if (widget.kind != EntryKind.income) {
       source = widget.bankAccountId;
     } else if (widget.kind == EntryKind.income) {
       destination = widget.bankAccountId;
@@ -97,6 +97,14 @@ class _TransactionScreenState extends State<TransactionScreen> {
         context: context,
         builder: (_) => AccountPicker(
               accounts: accounts,
+              allowed: (account) {
+                final needsMoneyAccount = widget.kind == EntryKind.transfer ||
+                    (widget.kind == EntryKind.expense && isSource) ||
+                    (widget.kind == EntryKind.income && !isSource);
+                if (!needsMoneyAccount) return true;
+                return accountSubtree(accounts, 'bank').contains(account.id) ||
+                    accountSubtree(accounts, 'cash').contains(account.id);
+              },
               selected: isSource ? source : destination,
               title: isSource ? 'حساب مبدأ' : 'حساب مقصد',
             ));
@@ -160,7 +168,9 @@ class _TransactionScreenState extends State<TransactionScreen> {
                 ? 'ویرایش تراکنش'
                 : widget.kind == EntryKind.expense
                     ? 'پرداخت جدید'
-                    : 'دریافت جدید')),
+                    : widget.kind == EntryKind.transfer
+                        ? 'انتقال جدید'
+                        : 'دریافت جدید')),
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : loadError != null

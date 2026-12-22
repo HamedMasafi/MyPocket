@@ -75,6 +75,7 @@ int suggestedOpening(
   final start = FiscalYear.day(year.start);
   final candidates = observations
       .where((o) =>
+          !o.source.startsWith('merged:') &&
           o.accountId == account.id &&
           !o.at.isBefore(start) &&
           !FiscalYear.day(o.at).isAfter(FiscalYear.day(year.end)))

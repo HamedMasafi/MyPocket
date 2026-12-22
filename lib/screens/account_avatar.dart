@@ -43,8 +43,37 @@ class AccountAvatar extends StatelessWidget {
     if (account.detailsKind == AccountDetailsKind.bank && key != null) {
       return Image.asset('assets/banks/' + key + '.png', width: 40, height: 40);
     }
+    const categories = <String, String>{
+      'گوشت': 'fish',
+      'ماهی': 'fish',
+      'غذا': 'food',
+      'خوراک': 'food',
+      'اغذیه': 'food',
+      'رستوران': 'food',
+      'حمل': 'car',
+      'تاکسی': 'car',
+      'مسکن': 'home',
+      'اجاره': 'home',
+      'درمان': 'health',
+      'پزشک': 'health',
+      'آموزش': 'school',
+      'مدرسه': 'school',
+      'سفر': 'travel',
+      'هدیه': 'gift',
+      'حقوق': 'work',
+      'خرید': 'shopping',
+    };
+    var icon = account.icon;
+    if (icon == 'folder') {
+      for (final entry in categories.entries) {
+        if (account.name.contains(entry.key)) {
+          icon = entry.value;
+          break;
+        }
+      }
+    }
     return Icon(account.detailsKind == AccountDetailsKind.person
         ? Icons.person_outline
-        : accountIcons[account.icon] ?? Icons.folder_outlined);
+        : accountIcons[icon] ?? Icons.folder_outlined);
   }
 }

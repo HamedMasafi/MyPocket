@@ -1,6 +1,7 @@
 import 'models/fiscal_year.dart';
 import 'dart:async';
 import 'services/theme_mode.dart';
+import 'services/home_layout.dart';
 import 'services/pocket_theme.dart';
 import 'services/transaction_view.dart';
 import 'screens/dashboard_view.dart';
@@ -34,6 +35,7 @@ String digits(String value) {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppTheme.load();
+  await HomeLayout.load();
   runApp(const MyPocketApp());
 }
 
@@ -159,7 +161,7 @@ class _LedgerScreenState extends State<LedgerScreen>
     if (mounted) await load();
   }
 
-  Future<void> add() async {
+  Future<void> add({EntryKind? requestedKind, String? bankId}) async {
     if (!await FiscalStore().permits(DateTime.now())) {
       if (!mounted) return;
       final go = await showDialog<bool>(
@@ -180,22 +182,27 @@ class _LedgerScreenState extends State<LedgerScreen>
       return;
     }
     if (!mounted) return;
-    final kind = await showModalBottomSheet<EntryKind>(
-        context: context,
-        builder: (context) => SafeArea(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-              ListTile(
-                  leading: const Icon(Icons.north_east),
-                  title: const Text('پرداخت'),
-                  onTap: () => Navigator.pop(context, EntryKind.expense)),
-              ListTile(
-                  leading: const Icon(Icons.south_west),
-                  title: const Text('دریافت'),
-                  onTap: () => Navigator.pop(context, EntryKind.income)),
-            ])));
+    final kind = requestedKind ??
+        await showModalBottomSheet<EntryKind>(
+            context: context,
+            builder: (context) => SafeArea(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  ListTile(
+                      leading: const Icon(Icons.north_east),
+                      title: const Text('پرداخت'),
+                      onTap: () => Navigator.pop(context, EntryKind.expense)),
+                  ListTile(
+                      leading: const Icon(Icons.south_west),
+                      title: const Text('دریافت'),
+                      onTap: () => Navigator.pop(context, EntryKind.income)),
+                  ListTile(
+                      leading: const Icon(Icons.swap_horiz),
+                      title: const Text('انتقال'),
+                      onTap: () => Navigator.pop(context, EntryKind.transfer)),
+                ])));
     if (!mounted || kind == null) return;
-    final entry = await Navigator.of(context).push<Entry>(
-        MaterialPageRoute(builder: (_) => TransactionScreen(kind: kind)));
+    final entry = await Navigator.of(context).push<Entry>(MaterialPageRoute(
+        builder: (_) => TransactionScreen(kind: kind, bankAccountId: bankId)));
     if (entry == null || !mounted) return;
     setState(() => busy = true);
     try {
@@ -255,6 +262,8 @@ class _LedgerScreenState extends State<LedgerScreen>
                   onPeriodChanged: (value) => setState(() => weekly = value),
                   onTransactions: () => select(PocketDestination.transactions),
                   onSms: () => open(const BankSmsScreen()),
+                  onBankAction: (kind, id) =>
+                      add(requestedKind: kind, bankId: id),
                   smsSupported: BankInbox.supported,
                   smsPermission: smsPermission,
                   pendingSms: pendingSms,
@@ -271,7 +280,7 @@ class _LedgerScreenState extends State<LedgerScreen>
     return PocketNavigation(
       selected: destination,
       onSelected: select,
-      onAdd: loading || busy || error != null ? null : add,
+      onAdd: loading || busy || error != null ? null : () => add(),
       child: page,
     );
   }

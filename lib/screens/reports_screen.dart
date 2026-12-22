@@ -24,7 +24,7 @@ class ReportsScreen extends StatelessWidget {
             leading: const PocketIcon(icon: Icons.pie_chart_rounded),
             title: const Text('درآمد و هزینه'),
             subtitle: const Text('نمودار و جزئیات در بازه تاریخی'),
-            trailing: const Icon(Icons.chevron_left_rounded),
+            trailing: const Icon(Icons.arrow_forward_rounded),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => const IncomeExpenseScreen())),
           )),

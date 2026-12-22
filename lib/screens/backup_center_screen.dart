@@ -145,7 +145,7 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
                 leading: PocketIcon(icon: item.$1),
                 title: Text(item.$2),
                 subtitle: Text(item.$3),
-                trailing: const Icon(Icons.chevron_left_rounded),
+                trailing: const Icon(Icons.arrow_forward_rounded),
                 onTap: busy ? null : item.$4,
               ),
             ),

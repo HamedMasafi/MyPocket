@@ -24,6 +24,7 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
   List<FamilyMember> members = [];
   TransactionFilters filters = const TransactionFilters();
   TransactionFlow? flow;
+  final Set<DateTime> collapsed = {};
   bool loading = true;
   String? error;
 
@@ -227,23 +228,30 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
       'شنبه',
       'یکشنبه'
     ];
-    return widthBox(Padding(
-        padding: const EdgeInsets.only(top: 4, bottom: 12),
-        child: Semantics(
-            header: true,
-            child: Row(children: [
-              Icon(Icons.calendar_today_outlined,
-                  size: 18, color: theme.colorScheme.primary),
-              const SizedBox(width: 8),
-              Expanded(
-                  child: Text(
-                      '${weekdays[day.weekday - 1]}، ${persianDigits(formatJalali(day))}',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700))),
-              Text('${persianDigits(count.toString())} مورد',
-                  style: theme.textTheme.labelMedium
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ]))));
+    return widthBox(InkWell(
+        onTap: () => setState(() {
+              if (!collapsed.remove(day)) collapsed.add(day);
+            }),
+        child: Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 12),
+            child: Semantics(
+                header: true,
+                child: Row(children: [
+                  Icon(Icons.calendar_today_outlined,
+                      size: 18, color: theme.colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(
+                          '${weekdays[day.weekday - 1]}، ${persianDigits(formatJalali(day))}',
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700))),
+                  Icon(collapsed.contains(day)
+                      ? Icons.expand_more
+                      : Icons.expand_less),
+                  Text('${persianDigits(count.toString())} مورد',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant)),
+                ])))));
   }
 
   @override
@@ -256,11 +264,28 @@ class _TransactionsListScreenState extends State<TransactionsListScreen> {
     final rows = <(DateTime, int, Entry?)>[
       for (final g in groups) ...[
         (g.day, g.entries.length, null),
-        for (final e in g.entries) (g.day, 0, e)
+        if (!collapsed.contains(g.day))
+          for (final e in g.entries) (g.day, 0, e)
       ],
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('تراکنش‌ها'), actions: [
+        if (groups.isNotEmpty)
+          IconButton(
+            tooltip: groups.every((g) => collapsed.contains(g.day))
+                ? 'باز کردن همه'
+                : 'بستن همه',
+            icon: Icon(groups.every((g) => collapsed.contains(g.day))
+                ? Icons.unfold_more
+                : Icons.unfold_less),
+            onPressed: () => setState(() {
+              if (groups.every((g) => collapsed.contains(g.day))) {
+                collapsed.removeAll(groups.map((g) => g.day));
+              } else {
+                collapsed.addAll(groups.map((g) => g.day));
+              }
+            }),
+          ),
         if (filters.active || flow != null)
           IconButton(
               tooltip: 'پاک کردن فیلترها',

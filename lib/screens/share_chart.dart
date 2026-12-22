@@ -1,15 +1,18 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../services/pocket_theme.dart';
+import '../services/transaction_view.dart';
 
-class ShareChart extends StatelessWidget {
+class ShareChart extends StatefulWidget {
   final String title;
   final List<(String, int)> items;
-  final bool showExcluded;
+  final bool showExcluded, compact;
   const ShareChart({
+    super.key,
     required this.title,
     required this.items,
     this.showExcluded = false,
+    this.compact = false,
   });
 
   static const colors = [
@@ -24,16 +27,48 @@ class ShareChart extends StatelessWidget {
   ];
 
   @override
+  State<ShareChart> createState() => _ShareChartState();
+}
+
+class _ShareChartState extends State<ShareChart> {
+  String? selected;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final positive = items.where((item) => item.$2 > 0).toList();
-    final total = positive.fold<int>(0, (sum, item) => sum + item.$2);
-    final excluded = items.any((item) => item.$2 < 0);
-    final values = [for (final item in positive) item.$2 / total];
+    var positive = widget.items.where((e) => e.$2 > 0).toList();
+    final total = positive.fold<int>(0, (a, b) => a + b.$2);
+    if (widget.compact && total > 0) {
+      final small = positive.where((e) => e.$2 / total < .03).toList();
+      positive = [
+        ...positive.where((e) => e.$2 / total >= .03),
+        if (small.isNotEmpty) ('سایر', small.fold<int>(0, (a, b) => a + b.$2)),
+      ];
+    }
+    final values = [for (final e in positive) e.$2 / total];
+    String percent(int i) =>
+        '${persianDigits((values[i] * 100).toStringAsFixed(1))}٪';
+    int selectedIndex = positive.indexWhere((e) => e.$1 == selected);
     final chart = SizedBox(
       width: 156,
       height: 156,
-      child: CustomPaint(painter: _PiePainter(values)),
+      child: GestureDetector(
+        onTapUp: (details) {
+          final p = details.localPosition - const Offset(78, 78);
+          if (p.distance > 76) return;
+          final angle = (math.atan2(p.dy, p.dx) + math.pi / 2 + math.pi * 2) %
+              (math.pi * 2);
+          var end = 0.0;
+          for (var i = 0; i < values.length; i++) {
+            end += values[i] * math.pi * 2;
+            if (angle <= end) {
+              setState(() => selected = positive[i].$1);
+              break;
+            }
+          }
+        },
+        child: CustomPaint(painter: _PiePainter(values)),
+      ),
     );
     final legend = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -43,21 +78,14 @@ class ShareChart extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(children: [
               Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  color: colors[i % colors.length],
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                      color: ShareChart.colors[i % ShareChart.colors.length],
+                      borderRadius: BorderRadius.circular(4))),
               const SizedBox(width: 8),
-              Expanded(
-                  child:
-                      Text(positive[i].$1, style: theme.textTheme.bodyMedium)),
-              Text('${_fa((values[i] * 100).toStringAsFixed(1))}٪',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  )),
+              Expanded(child: Text(positive[i].$1)),
+              Text(percent(i)),
             ]),
           ),
       ],
@@ -65,64 +93,56 @@ class ShareChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Divider(color: theme.colorScheme.outlineVariant),
-        const SizedBox(height: 8),
-        PocketSectionTitle(title: title, icon: Icons.pie_chart_rounded),
-        const SizedBox(height: 16),
+        if (!widget.compact) ...[
+          Divider(color: theme.colorScheme.outlineVariant),
+          PocketSectionTitle(
+              title: widget.title, icon: Icons.pie_chart_rounded),
+          const SizedBox(height: 16),
+        ],
         if (total == 0)
           Text('داده مثبت برای نمایش نمودار وجود ندارد.',
               style: theme.textTheme.bodyMedium
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant))
-        else
+        else if (widget.compact) ...[
+          Center(child: chart),
+          const SizedBox(height: 8),
+          Text(
+              selectedIndex < 0
+                  ? 'برای دیدن سهم، نمودار را لمس کنید.'
+                  : '${positive[selectedIndex].$1} · ${percent(selectedIndex)}',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelLarge),
+        ] else
           LayoutBuilder(builder: (context, constraints) {
             if (constraints.maxWidth >= 480) {
               return Row(children: [
                 chart,
                 const SizedBox(width: 24),
-                Expanded(child: legend),
+                Expanded(child: legend)
               ]);
             }
-            return Column(children: [
-              chart,
-              const SizedBox(height: 12),
-              legend,
-            ]);
+            return Column(
+                children: [chart, const SizedBox(height: 12), legend]);
           }),
-        if (showExcluded && excluded) ...[
-          const SizedBox(height: 8),
-          Text('مانده‌های منفی در سهم نمودار محاسبه نمی‌شوند.',
+        if (widget.showExcluded && widget.items.any((e) => e.$2 < 0))
+          Text('مانده‌های منفی در نمودار محاسبه نمی‌شوند.',
               style: theme.textTheme.bodySmall
                   ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        ],
       ],
     );
   }
 }
 
-String _fa(String value) {
-  const digits = '۰۱۲۳۴۵۶۷۸۹';
-  return value.replaceAllMapped(
-      RegExp(r'[0-9.]'), (m) => m[0] == '.' ? '٫' : digits[int.parse(m[0]!)]);
-}
-
 class _PiePainter extends CustomPainter {
   final List<double> values;
   const _PiePainter(this.values);
-
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
     var angle = -math.pi / 2;
     for (var i = 0; i < values.length; i++) {
       final sweep = values[i] * math.pi * 2;
-      canvas.drawArc(
-          rect.deflate(2),
-          angle,
-          sweep,
-          true,
-          Paint()
-            ..color = ShareChart.colors[i % ShareChart.colors.length]
-            ..style = PaintingStyle.fill);
+      canvas.drawArc((Offset.zero & size).deflate(2), angle, sweep, true,
+          Paint()..color = ShareChart.colors[i % ShareChart.colors.length]);
       angle += sweep;
     }
   }

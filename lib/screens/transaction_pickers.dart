@@ -19,61 +19,72 @@ String accountPath(FinanceAccount account, List<FinanceAccount> accounts) {
   return names.join(' / ');
 }
 
-class AccountPicker extends StatelessWidget {
+class AccountPicker extends StatefulWidget {
   final List<FinanceAccount> accounts;
   final String? selected;
   final String title;
+  final bool Function(FinanceAccount)? allowed;
   const AccountPicker(
       {super.key,
       required this.accounts,
       required this.selected,
-      required this.title});
+      required this.title,
+      this.allowed});
+  @override
+  State<AccountPicker> createState() => _AccountPickerState();
+}
 
-  Widget node(BuildContext context, FinanceAccount account) {
-    final children = accounts.where((a) => a.parentId == account.id).toList();
-    final select = IconButton(
-      tooltip: 'انتخاب',
-      icon: Icon(selected == account.id
-          ? Icons.radio_button_checked
-          : Icons.radio_button_off),
-      onPressed: () => Navigator.pop(context, account.id),
-    );
-    final icon = AccountAvatar(account: account);
-    if (children.isEmpty) {
-      return ListTile(
-          leading: icon,
-          title: Text(account.name),
-          trailing: select,
-          onTap: () => Navigator.pop(context, account.id));
-    }
-    return ExpansionTile(
-      leading: icon,
-      title: Text(account.name),
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        select,
-        const Icon(Icons.expand_more),
-      ]),
-      childrenPadding: const EdgeInsetsDirectional.only(start: 16),
-      children: [for (final child in children) node(context, child)],
+class _AccountPickerState extends State<AccountPicker> {
+  String query = '';
+  String normalize(String s) =>
+      s.trim().toLowerCase().replaceAll('ي', 'ی').replaceAll('ك', 'ک');
+  @override
+  Widget build(BuildContext context) {
+    final parents =
+        widget.accounts.map((a) => a.parentId).whereType<String>().toSet();
+    final choices = widget.accounts
+        .where((a) =>
+            !parents.contains(a.id) &&
+            (!a.isRoot || a.id == 'cash' || a.id == 'wallet') &&
+            (widget.allowed?.call(a) ?? true) &&
+            normalize(accountPath(a, widget.accounts))
+                .contains(normalize(query)))
+        .toList();
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+          width: 440,
+          height: 420,
+          child: Column(children: [
+            TextField(
+                decoration: const InputDecoration(
+                    hintText: 'فیلتر حساب‌ها', prefixIcon: Icon(Icons.search)),
+                onChanged: (v) => setState(() => query = v)),
+            const SizedBox(height: 8),
+            Expanded(
+                child: choices.isEmpty
+                    ? const Center(child: Text('حسابی پیدا نشد'))
+                    : ListView.builder(
+                        itemCount: choices.length,
+                        itemBuilder: (context, index) {
+                          final a = choices[index];
+                          return ListTile(
+                              leading: AccountAvatar(account: a),
+                              title: Text(a.name),
+                              subtitle: Text(accountPath(a, widget.accounts)),
+                              trailing: widget.selected == a.id
+                                  ? const Icon(Icons.check_circle)
+                                  : null,
+                              onTap: () => Navigator.pop(context, a.id));
+                        })),
+          ])),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('انصراف'))
+      ],
     );
   }
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-            width: 440,
-            height: 420,
-            child: ListView(children: [
-              for (final root in accounts.where((a) => a.isRoot))
-                node(context, root),
-            ])),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('انصراف'))
-        ],
-      );
 }
 
 class MembersPicker extends StatefulWidget {

@@ -2,12 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AppTheme {
-  static final mode = ValueNotifier<ThemeMode>(ThemeMode.light);
+  static final mode = ValueNotifier<ThemeMode>(ThemeMode.system);
   static Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    mode.value = (prefs.getBool('dark_theme') ?? false)
-        ? ThemeMode.dark
-        : ThemeMode.light;
+    final saved = prefs.getString('theme_mode');
+    mode.value = ThemeMode.values.firstWhere((m) => m.name == saved,
+        orElse: () => prefs.containsKey('dark_theme')
+            ? ((prefs.getBool('dark_theme') ?? false)
+                ? ThemeMode.dark
+                : ThemeMode.light)
+            : ThemeMode.system);
+  }
+
+  static Future<void> setMode(ThemeMode value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('theme_mode', value.name);
+    mode.value = value;
   }
 
   static Future<void> setDark(bool dark) async {

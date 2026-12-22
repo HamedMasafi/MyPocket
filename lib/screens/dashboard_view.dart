@@ -5,6 +5,9 @@ import '../services/pocket_theme.dart';
 import '../services/transaction_view.dart';
 import 'account_avatar.dart';
 import 'share_chart.dart';
+import '../services/home_layout.dart';
+import 'home_layout_screen.dart';
+import '../models/entry.dart';
 
 class DashboardView extends StatelessWidget {
   final int income, expense;
@@ -18,6 +21,7 @@ class DashboardView extends StatelessWidget {
   final VoidCallback onTransactions;
   final Future<void> Function() onRefresh;
   final VoidCallback? onSms;
+  final void Function(EntryKind kind, String bankId)? onBankAction;
 
   const DashboardView({
     super.key,
@@ -36,6 +40,7 @@ class DashboardView extends StatelessWidget {
     required this.onTransactions,
     required this.onRefresh,
     required this.onSms,
+    this.onBankAction,
   });
 
   String money(int amount) => '${displayToman(amount)} تومان';
@@ -103,6 +108,7 @@ class DashboardView extends StatelessWidget {
               ),
             const SizedBox(height: 12),
             ShareChart(
+              compact: true,
               title:
                   weekly ? 'سهم هزینه‌های این هفته' : 'سهم هزینه‌های این ماه',
               items: [
@@ -129,37 +135,16 @@ class DashboardView extends StatelessWidget {
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             for (final bank in banks)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: AccountAvatar(account: bank),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(bank.name,
-                          style: theme.textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w700)),
-                      Text(money(balances[bank.id] ?? 0),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant)),
-                    ],
-                  )),
-                ]),
-              ),
+              _BankRow(
+                  bank: bank,
+                  balance: money(balances[bank.id] ?? 0),
+                  onAction: onBankAction == null
+                      ? null
+                      : (kind) => onBankAction!(kind, bank.id)),
             const SizedBox(height: 12),
             ShareChart(
-              title: 'سهم مانده بانک‌ها',
+              compact: true,
+              title: '',
               items: [
                 for (final bank in banks) (bank.name, balances[bank.id] ?? 0),
               ],
@@ -216,7 +201,7 @@ class DashboardView extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton.tonalIcon(
                 onPressed: onSms,
-                icon: const Icon(Icons.arrow_back_rounded),
+                icon: const Icon(Icons.sms_rounded),
                 label:
                     Text(smsSupported ? 'پردازش پیامک‌ها' : 'بررسی دستی پیامک'),
               ),
@@ -227,20 +212,6 @@ class DashboardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final shortcuts =
-        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Card(
-        margin: EdgeInsets.zero,
-        child: ListTile(
-          leading: const PocketIcon(icon: Icons.receipt_long_rounded),
-          title: const Text('تراکنش‌ها'),
-          subtitle: const Text('گردش حساب‌ها و فیلتر پیشرفته'),
-          trailing: const Icon(Icons.chevron_left_rounded),
-          onTap: onTransactions,
-        ),
-      ),
-    ]);
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
@@ -250,41 +221,48 @@ class DashboardView extends StatelessWidget {
           Center(
               child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 920),
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _MonthOverview(
-                      income: money(income), expense: money(expense)),
-                  if (onSms != null) ...[
-                    const SizedBox(height: 16),
-                    smsCard(context),
-                  ],
-                  const SizedBox(height: 20),
-                  LayoutBuilder(builder: (context, constraints) {
-                    if (constraints.maxWidth >= 700) {
-                      return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: expenses(context)),
-                            const SizedBox(width: 16),
-                            Expanded(child: bankList(context)),
-                          ]);
-                    }
-                    return Column(children: [
-                      expenses(context),
-                      const SizedBox(height: 16),
-                      bankList(context),
-                    ]);
-                  }),
-                  const SizedBox(height: 20),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10, right: 4),
-                    child: Text('دسترسی سریع',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+            child: ValueListenableBuilder<List<String>>(
+              valueListenable: HomeLayout.order,
+              builder: (context, order, _) =>
+                  ValueListenableBuilder<Set<String>>(
+                valueListenable: HomeLayout.hidden,
+                builder: (context, hidden, _) =>
+                    ValueListenableBuilder<Set<String>>(
+                  valueListenable: HomeLayout.collapsed,
+                  builder: (context, collapsed, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final id in order)
+                        if (!hidden.contains(id) &&
+                            (id != 'sms' || onSms != null))
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _HomePanel(
+                              id: id,
+                              collapsed: collapsed.contains(id),
+                              child: switch (id) {
+                                'overview' => _MonthOverview(
+                                    income: money(income),
+                                    expense: money(expense)),
+                                'sms' => smsCard(context),
+                                'expenses' => expenses(context),
+                                'banks' => bankList(context),
+                                _ => const SizedBox.shrink(),
+                              },
+                            ),
+                          ),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => const HomeLayoutScreen())),
+                        icon: const Icon(Icons.dashboard_customize_rounded),
+                        label: const Text('ویرایش صفحه اصلی'),
+                      ),
+                    ],
                   ),
-                  shortcuts,
-                ]),
+                ),
+              ),
+            ),
           )),
         ],
       ),
@@ -402,4 +380,75 @@ class _OverviewPattern extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _HomePanel extends StatelessWidget {
+  final String id;
+  final bool collapsed;
+  final Widget child;
+  const _HomePanel(
+      {required this.id, required this.collapsed, required this.child});
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: () => HomeLayout.toggle(id),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              child: Row(children: [
+                Expanded(
+                    child: Text(HomeLayout.labels[id]!,
+                        style: Theme.of(context)
+                            .textTheme
+                            .labelLarge
+                            ?.copyWith(fontWeight: FontWeight.w700))),
+                Icon(collapsed
+                    ? Icons.expand_more_rounded
+                    : Icons.expand_less_rounded),
+              ]),
+            ),
+          ),
+          if (!collapsed) child,
+        ],
+      );
+}
+
+class _BankRow extends StatefulWidget {
+  final FinanceAccount bank;
+  final String balance;
+  final ValueChanged<EntryKind>? onAction;
+  const _BankRow(
+      {required this.bank, required this.balance, required this.onAction});
+  @override
+  State<_BankRow> createState() => _BankRowState();
+}
+
+class _BankRowState extends State<_BankRow> {
+  bool expanded = false;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: AccountAvatar(account: widget.bank),
+          title: Text(widget.bank.name),
+          subtitle: Text(widget.balance),
+          trailing: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+          onTap: () => setState(() => expanded = !expanded),
+        ),
+        if (expanded)
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final action in const [
+              (EntryKind.income, 'دریافت', Icons.south_west_rounded),
+              (EntryKind.expense, 'پرداخت', Icons.north_east_rounded),
+              (EntryKind.transfer, 'انتقال', Icons.swap_horiz_rounded),
+            ])
+              OutlinedButton.icon(
+                  onPressed: widget.onAction == null
+                      ? null
+                      : () => widget.onAction!(action.$1),
+                  icon: Icon(action.$3),
+                  label: Text(action.$2)),
+          ]),
+      ]);
 }

@@ -1,3 +1,5 @@
+import '../services/account_merge.dart';
+import 'account_merge_screen.dart';
 import '../services/pocket_theme.dart';
 import '../services/ids.dart';
 import 'package:flutter/material.dart';
@@ -97,6 +99,21 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   Future<void> remove(FinanceAccount a) async {
     final ids = accountSubtree(accounts, a.id);
+    try {
+      if (!await AccountMerge().canDelete(ids)) {
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text(
+                  'حساب دارای تراکنش یا مانده ثبت‌شده است. از ترکیب حساب‌ها استفاده کنید.')));
+        return;
+      }
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('بررسی حساب ناموفق بود.')));
+      return;
+    }
+    if (!mounted) return;
     final ok = await confirmAccountDelete(context, a.name, ids.length > 1);
     if (mounted && ok)
       await save(accounts.where((x) => !ids.contains(x.id)).toList());
@@ -139,7 +156,19 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('مدیریت حساب‌ها')),
+        appBar: AppBar(title: const Text('مدیریت حساب‌ها'), actions: [
+          PopupMenuButton<String>(
+            onSelected: (_) async {
+              final changed = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(
+                      builder: (_) => const AccountMergeScreen()));
+              if (changed == true && mounted) await load();
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'merge', child: Text('ترکیب حساب‌ها'))
+            ],
+          ),
+        ]),
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : error != null

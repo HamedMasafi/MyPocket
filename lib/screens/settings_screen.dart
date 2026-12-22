@@ -1,3 +1,4 @@
+import 'home_layout_screen.dart';
 import 'package:flutter/material.dart';
 import '../services/theme_mode.dart';
 import '../services/pocket_theme.dart';
@@ -36,7 +37,7 @@ class SettingsScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14)),
               leading: PocketIcon(icon: pages[i].$2, size: 40),
               title: Text(pages[i].$1),
-              trailing: Icon(Icons.chevron_left_rounded,
+              trailing: Icon(Icons.arrow_forward_rounded,
                   color: Theme.of(context).colorScheme.onSurfaceVariant),
               onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => pages[i].$3,
@@ -67,13 +68,26 @@ class SettingsScreen extends StatelessWidget {
                     margin: EdgeInsets.zero,
                     child: ValueListenableBuilder<ThemeMode>(
                       valueListenable: AppTheme.mode,
-                      builder: (_, mode, __) => SwitchListTile(
-                        secondary:
+                      builder: (_, mode, __) => ListTile(
+                        leading:
                             const PocketIcon(icon: Icons.dark_mode_rounded),
-                        title: const Text('تم تیره'),
-                        subtitle: const Text('ظاهر برنامه را تغییر دهید'),
-                        value: mode == ThemeMode.dark,
-                        onChanged: AppTheme.setDark,
+                        title: const Text('ظاهر برنامه'),
+                        subtitle: DropdownButton<ThemeMode>(
+                          value: mode,
+                          isExpanded: true,
+                          items: const [
+                            DropdownMenuItem(
+                                value: ThemeMode.system,
+                                child: Text('مطابق سیستم')),
+                            DropdownMenuItem(
+                                value: ThemeMode.light, child: Text('روشن')),
+                            DropdownMenuItem(
+                                value: ThemeMode.dark, child: Text('تیره')),
+                          ],
+                          onChanged: (v) {
+                            if (v != null) AppTheme.setMode(v);
+                          },
+                        ),
                       ),
                     ),
                   ),
@@ -127,6 +141,14 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ]),
                   const SizedBox(height: 16),
+                  group(context, 'صفحه اصلی', Icons.dashboard_rounded, [
+                    (
+                      'ویرایش صفحه اصلی',
+                      Icons.dashboard_customize_rounded,
+                      const HomeLayoutScreen()
+                    ),
+                  ]),
+                  const SizedBox(height: 16),
                   group(context, 'داده‌ها', Icons.storage_rounded, [
                     (
                       'مرکز پشتیبان',
@@ -135,6 +157,14 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     ('همگام‌سازی محلی', Icons.sync_rounded, const SyncScreen()),
                   ]),
+                  const SizedBox(height: 16),
+                  const Card(
+                      child: ListTile(
+                    leading: Icon(Icons.info_outline),
+                    title: Text('درباره ما'),
+                    subtitle: Text(
+                        'کیف پول من، ابزار مدیریت مالی خانواده. با سپاس از حامد مصافی.'),
+                  )),
                 ]),
           )),
         ],
