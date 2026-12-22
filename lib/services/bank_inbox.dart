@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import '../data/sms_store.dart';
 import '../models/entry.dart';
+import '../models/finance_account.dart';
 import 'sms_patterns.dart';
 import 'bank_catalog.dart';
 
@@ -21,6 +22,27 @@ class BankBalanceMessage {
   final String? card;
   const BankBalanceMessage(this.id, this.bankId, this.at, this.balanceRial,
       {this.card});
+}
+
+FinanceAccount? matchBankAccountNumber(
+    String? smsNumber, List<FinanceAccount> accounts) {
+  final number = normalizeSmsDigits(smsNumber ?? '')
+      .replaceAll(RegExp(r'[^0-9]'), '');
+  if (number.length < 4) return null;
+  final bankAccounts = accounts.where((a) => a.parentId == 'bank');
+  String digits(String? value) =>
+      normalizeSmsDigits(value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+
+  final exact = bankAccounts
+      .where((account) => digits(account.accountNumber) == number)
+      .toList();
+  if (exact.length == 1) return exact.single;
+  if (exact.isNotEmpty) return null;
+
+  final suffix = bankAccounts
+      .where((account) => digits(account.accountNumber).endsWith(number))
+      .toList();
+  return suffix.length == 1 ? suffix.single : null;
 }
 
 class BankInbox {
