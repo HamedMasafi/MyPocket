@@ -53,9 +53,13 @@ class _ImportBankBalancesScreenState extends State<ImportBankBalancesScreen> {
             orElse: () => years.first));
     at = defaultDate(year);
     for (final bank in banks) {
-      fields[bank.id] = TextEditingController();
+      fields[bank.id] = TextEditingController(text: calculated(bank, year, at));
     }
   }
+
+  String calculated(FinanceAccount bank, FiscalYear period, DateTime date) =>
+      formatToman(provisionalImportBalance(
+          bank, period, widget.plan.entries, years, date));
 
   DateTime defaultDate(FiscalYear y) {
     final now = DateTime.now();
@@ -78,8 +82,8 @@ class _ImportBankBalancesScreenState extends State<ImportBankBalancesScreen> {
       year = next;
       at = date;
       error = null;
-      for (final c in fields.values) {
-        c.clear();
+      for (final bank in banks) {
+        fields[bank.id]!.text = calculated(bank, next, date);
       }
     });
   }
@@ -161,7 +165,8 @@ class _ImportBankBalancesScreenState extends State<ImportBankBalancesScreen> {
                 '${formatJalali(at)} ${at.hour.toString().padLeft(2, '0')}:${at.minute.toString().padLeft(2, '0')}'),
             trailing: const Icon(Icons.edit_calendar),
             onTap: pickDate),
-        const Text('با تغییر سال یا زمان، مقادیر واردشده پاک می‌شوند.'),
+        const Text(
+            'با تغییر سال یا زمان، مانده‌های محاسباتی دوباره در کادرها قرار می‌گیرند.'),
         if (proposed != null && year.id == proposed!.id)
           const Text(
               'سال جاری در پشتیبان وجود ندارد. با تأیید، این بازه به سال‌های مالی افزوده و سال‌های باز پایان‌یافته بسته می‌شوند.'),

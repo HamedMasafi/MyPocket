@@ -212,8 +212,12 @@ class _TransactionScreenState extends State<TransactionScreen> {
                                   '${displayToman(amount * 10 + remainder)} تومان',
                               icon: Icons.calculate_rounded,
                               onTap: () async {
-                                final value = await showDialog<int>(
+                                final value = await showModalBottomSheet<int>(
                                   context: context,
+                                  useSafeArea: true,
+                                  isScrollControlled: true,
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 460),
                                   builder: (_) =>
                                       AmountCalculator(initial: amount),
                                 );

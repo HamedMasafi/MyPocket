@@ -74,6 +74,7 @@ class _LedgerScreenState extends State<LedgerScreen>
   List<FiscalYear> years = [];
   PocketDestination destination = PocketDestination.home;
   bool loading = true, weekly = true, busy = false;
+  int monthOffset = 0;
   String? error;
   Timer? smsTimer;
   int? pendingSms, pendingSmsToday;
@@ -228,7 +229,8 @@ class _LedgerScreenState extends State<LedgerScreen>
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final month = entries.where((e) => sameJalaliMonth(e.date, now));
+    final selectedMonth = shiftJalaliMonth(now, monthOffset);
+    final month = entries.where((e) => sameJalaliMonth(e.date, selectedMonth));
     int sum(EntryKind kind) => month
         .where((e) => e.kind == kind)
         .fold(0, (a, e) => a + e.amountInRial);
@@ -249,6 +251,9 @@ class _LedgerScreenState extends State<LedgerScreen>
           : error != null
               ? Center(child: TextButton(onPressed: load, child: Text(error!)))
               : DashboardView(
+                  selectedMonth: selectedMonth,
+                  onMonthChanged: (delta) => setState(() =>
+                      monthOffset = (monthOffset + delta).clamp(-1200, 0)),
                   income: sum(EntryKind.income),
                   expense: sum(EntryKind.expense),
                   groups: groups,

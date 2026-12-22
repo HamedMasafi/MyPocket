@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../services/dashboard.dart' show jalaliMonthLabel, sameJalaliMonth;
 import 'package:flutter/material.dart';
 import '../models/finance_account.dart';
 import '../services/pocket_theme.dart';
@@ -11,6 +12,8 @@ import '../models/entry.dart';
 
 class DashboardView extends StatelessWidget {
   final int income, expense;
+  final DateTime? selectedMonth;
+  final ValueChanged<int>? onMonthChanged;
   final List<MapEntry<String, int>> groups;
   final Map<String, String> names;
   final List<FinanceAccount> banks;
@@ -25,6 +28,8 @@ class DashboardView extends StatelessWidget {
 
   const DashboardView({
     super.key,
+    this.selectedMonth,
+    this.onMonthChanged,
     required this.income,
     required this.expense,
     required this.groups,
@@ -238,8 +243,15 @@ class DashboardView extends StatelessWidget {
                   builder: (context, collapsed, _) => Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      _MonthOverview(
+                          income: money(income),
+                          expense: money(expense),
+                          month: selectedMonth ?? DateTime.now(),
+                          onMonthChanged: onMonthChanged),
+                      const SizedBox(height: 16),
                       for (final id in order)
-                        if (!hidden.contains(id) &&
+                        if (id != 'overview' &&
+                            !hidden.contains(id) &&
                             (id != 'sms' || onSms != null))
                           Padding(
                             padding: const EdgeInsets.only(bottom: 16),
@@ -248,9 +260,6 @@ class DashboardView extends StatelessWidget {
                               summary: summary(id),
                               collapsed: collapsed.contains(id),
                               child: switch (id) {
-                                'overview' => _MonthOverview(
-                                    income: money(income),
-                                    expense: money(expense)),
                                 'sms' => smsCard(context),
                                 'expenses' => expenses(context),
                                 'banks' => bankList(context),
@@ -279,7 +288,13 @@ class DashboardView extends StatelessWidget {
 
 class _MonthOverview extends StatelessWidget {
   final String income, expense;
-  const _MonthOverview({required this.income, required this.expense});
+  final DateTime month;
+  final ValueChanged<int>? onMonthChanged;
+  const _MonthOverview(
+      {required this.income,
+      required this.expense,
+      required this.month,
+      this.onMonthChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -299,7 +314,7 @@ class _MonthOverview extends StatelessWidget {
                   fontWeight: FontWeight.w700)),
         ]);
 
-    return ClipRRect(
+    final overview = ClipRRect(
       borderRadius: BorderRadius.circular(28),
       child: CustomPaint(
         painter: _OverviewPattern(),
@@ -369,6 +384,27 @@ class _MonthOverview extends StatelessWidget {
         ),
       ),
     );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        IconButton(
+            tooltip: 'ماه قبل',
+            onPressed:
+                onMonthChanged == null ? null : () => onMonthChanged!(-1),
+            icon: const Icon(Icons.arrow_back_rounded)),
+        Expanded(
+            child: Text(jalaliMonthLabel(month),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium)),
+        IconButton(
+            tooltip: 'ماه بعد',
+            onPressed:
+                onMonthChanged == null || sameJalaliMonth(month, DateTime.now())
+                    ? null
+                    : () => onMonthChanged!(1),
+            icon: const Icon(Icons.arrow_forward_rounded)),
+      ]),
+      overview,
+    ]);
   }
 }
 
@@ -408,23 +444,36 @@ class _HomePanel extends StatelessWidget {
             onTap: () => HomeLayout.toggle(id),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(children: [
-                Expanded(
-                    child: Text(HomeLayout.labels[id]!,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700))),
-                if (collapsed)
-                  Flexible(
-                      child: Text(summary,
-                          textAlign: TextAlign.end,
-                          style: Theme.of(context).textTheme.bodySmall,
-                          overflow: TextOverflow.ellipsis)),
-                Icon(collapsed
-                    ? Icons.expand_more_rounded
-                    : Icons.expand_less_rounded),
-              ]),
+              child: Row(
+                  mainAxisAlignment: collapsed
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
+                  children: [
+                    if (collapsed)
+                      Flexible(
+                          child: Text(HomeLayout.labels[id]!,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700)))
+                    else
+                      Expanded(
+                          child: Text(HomeLayout.labels[id]!,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w700))),
+                    if (collapsed) ...[
+                      const SizedBox(width: 8),
+                      Flexible(
+                          child: Text(summary,
+                              style: Theme.of(context).textTheme.bodySmall,
+                              overflow: TextOverflow.ellipsis)),
+                    ],
+                    Icon(collapsed
+                        ? Icons.expand_more_rounded
+                        : Icons.expand_less_rounded),
+                  ]),
             ),
           ),
           if (!collapsed) child,

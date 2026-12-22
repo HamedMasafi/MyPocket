@@ -12,12 +12,14 @@ void main() {
         detailsKind: AccountDetailsKind.bank,
         bankName: 'بلو',
         accountNumber: '123',
+        iban: 'IR123456789012345678901234',
         cardNumber: '1234567890123456',
         cardExpiry: '1408/01',
         cvv2: '123');
     final restored = FinanceAccount.fromJson(bank.toJson());
     expect(restored.bankName, 'بلو');
     expect(restored.accountNumber, '123');
+    expect(restored.iban, 'IR123456789012345678901234');
     expect(restored.cardNumber, '1234567890123456');
     expect(restored.cardExpiry, '1408/01');
     expect(restored.cvv2, '123');

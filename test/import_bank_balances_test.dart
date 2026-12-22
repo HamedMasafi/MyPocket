@@ -15,7 +15,8 @@ void main() {
         name: 'سال',
         start: DateTime(2026, 3, 21),
         end: DateTime(2027, 3, 20));
-    const bank = FinanceAccount(id: 'b', parentId: 'bank', name: 'بانک');
+    const bank = FinanceAccount(
+        id: 'b', parentId: 'bank', name: 'بانک', openingBalance: 123);
     final at = DateTime(2026, 8, 1, 12);
     final entries = [
       Entry(
@@ -71,7 +72,8 @@ void main() {
         name: 'سال',
         start: DateTime(now.year, 1, 1),
         end: DateTime(now.year, 12, 31));
-    const bank = FinanceAccount(id: 'b', parentId: 'bank', name: 'بانک');
+    const bank = FinanceAccount(
+        id: 'b', parentId: 'bank', name: 'بانک', openingBalance: 123);
     final plan =
         ParmisPlan([...accountRoots, bank], [], [], [], 0, years: [year]);
     ParmisPlan? result;
@@ -88,10 +90,8 @@ void main() {
                     child: const Text('open'))))));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('تأیید مانده‌ها و ادامه'));
-    await tester.pumpAndSettle();
-    expect(find.text('مانده واقعی همه بانک‌ها را به تومان وارد کنید.'),
-        findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '123');
     await tester.enterText(find.byType(TextField), '۱۲۳٫۴');
     await tester.tap(find.text('تأیید مانده‌ها و ادامه'));
     await tester.pumpAndSettle();

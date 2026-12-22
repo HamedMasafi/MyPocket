@@ -11,6 +11,7 @@ class FinanceAccount {
   final AccountDetailsKind detailsKind;
   final String? bankName;
   final String? accountNumber;
+  final String? iban;
   final String? cardNumber;
   final String? cardExpiry;
   final String? cvv2;
@@ -29,6 +30,7 @@ class FinanceAccount {
     this.detailsKind = AccountDetailsKind.general,
     this.bankName,
     this.accountNumber,
+    this.iban,
     this.cardNumber,
     this.cardExpiry,
     this.cvv2,
@@ -50,6 +52,7 @@ class FinanceAccount {
         'detailsKind': detailsKind.name,
         'bankName': bankName,
         'accountNumber': accountNumber,
+        'iban': iban,
         'cardNumber': cardNumber,
         'cardExpiry': cardExpiry,
         'cvv2': cvv2,
@@ -74,6 +77,7 @@ class FinanceAccount {
         ),
         bankName: json['bankName'] as String?,
         accountNumber: json['accountNumber'] as String?,
+        iban: json['iban'] as String?,
         cardNumber: json['cardNumber'] as String?,
         cardExpiry: json['cardExpiry'] as String?,
         cvv2: json['cvv2'] as String?,

@@ -16,11 +16,15 @@ class HomeLayout {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getStringList('home_order') ?? [];
     order.value = [
-      ...saved.where(labels.containsKey).toSet(),
-      ...labels.keys.where((id) => !saved.contains(id)),
+      'overview',
+      ...saved
+          .where((id) => id != 'overview' && labels.containsKey(id))
+          .toSet(),
+      ...labels.keys.where((id) => id != 'overview' && !saved.contains(id)),
     ];
     hidden.value = (prefs.getStringList('home_hidden') ?? []).toSet();
-    collapsed.value = (prefs.getStringList('home_collapsed') ?? []).toSet();
+    collapsed.value = (prefs.getStringList('home_collapsed') ?? []).toSet()
+      ..remove('overview');
   }
 
   static Future<void> save() async {
@@ -31,6 +35,7 @@ class HomeLayout {
   }
 
   static void toggle(String id, {bool visibility = false}) {
+    if (id == 'overview') return;
     final notifier = visibility ? hidden : collapsed;
     final next = {...notifier.value};
     if (!next.remove(id)) next.add(id);

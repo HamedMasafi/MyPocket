@@ -1,3 +1,8 @@
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
+import 'package:share_plus/share_plus.dart';
+import '../services/card_share_image.dart';
 import '../services/pocket_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -62,6 +67,96 @@ class _CardAlbumScreenState extends State<CardAlbumScreen> {
     if (mounted)
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('کپی شد')));
+  }
+
+  bool sharing = false;
+  Future<void> shareCard(FinanceAccount account) async {
+    if (sharing) return;
+    var holder = [account.firstName, account.lastName]
+        .whereType<String>()
+        .where((s) => s.trim().isNotEmpty)
+        .join(' ');
+    if (holder.isEmpty) {
+      final controller = TextEditingController();
+      final name = await showDialog<String>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: const Text('نام صاحب کارت'),
+                content: TextField(
+                    controller: controller,
+                    decoration:
+                        const InputDecoration(labelText: 'نام و نام خانوادگی')),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('انصراف')),
+                  FilledButton(
+                      onPressed: () {
+                        if (controller.text.trim().isNotEmpty)
+                          Navigator.pop(context, controller.text.trim());
+                      },
+                      child: const Text('ادامه')),
+                ],
+              ));
+      controller.dispose();
+      if (name == null || !mounted) return;
+      holder = name;
+    }
+    setState(() => sharing = true);
+    try {
+      final number = account.cardNumber!;
+      final image = await cardShareImage(
+          number: formatCard(number),
+          holder: holder,
+          bank: account.bankName ?? account.name);
+      final text = 'کارت شماره\n$number\nبه نام: $holder';
+      if (!mounted) return;
+      if (Platform.isLinux) {
+        final ok = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+                  title: const Text('ذخیره تصویر کارت'),
+                  content: const Text(
+                      'در لینوکس تصویر ذخیره و متن کارت کپی می‌شود.'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('انصراف')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        child: const Text('ادامه')),
+                  ],
+                ));
+        if (ok != true || !mounted) return;
+        final path = await FilePicker.platform.saveFile(
+            fileName: 'card.png',
+            type: FileType.custom,
+            allowedExtensions: ['png']);
+        if (path == null) return;
+        await File(path).writeAsBytes(image, flush: true);
+        await Clipboard.setData(ClipboardData(text: text));
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('تصویر ذخیره و متن کپی شد.')));
+      } else {
+        final box = context.findRenderObject() as RenderBox?;
+        await SharePlus.instance.share(ShareParams(
+          text: text,
+          files: [
+            XFile.fromData(Uint8List.fromList(image), mimeType: 'image/png')
+          ],
+          fileNameOverrides: ['card.png'],
+          sharePositionOrigin:
+              box == null ? null : box.localToGlobal(Offset.zero) & box.size,
+        ));
+      }
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('اشتراک‌گذاری کارت ناموفق بود.')));
+    } finally {
+      if (mounted) setState(() => sharing = false);
+    }
   }
 
   Widget detail(String label, String? value, {bool card = false}) => Card(
@@ -174,6 +269,14 @@ class _CardAlbumScreenState extends State<CardAlbumScreen> {
                         Padding(
                             padding: const EdgeInsets.all(16),
                             child: Column(children: [
+                              SizedBox(
+                                  width: double.infinity,
+                                  child: FilledButton.icon(
+                                      onPressed: sharing
+                                          ? null
+                                          : () => shareCard(cards[selected]),
+                                      icon: const Icon(Icons.share),
+                                      label: const Text('اشتراک کارت'))),
                               detail('شماره کارت', cards[selected].cardNumber,
                                   card: true),
                               detail('CVV2', cards[selected].cvv2),

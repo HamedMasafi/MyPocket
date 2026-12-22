@@ -354,6 +354,17 @@ class _AmountCalculatorState extends State<AmountCalculator> {
         accumulator = null;
         operation = null;
         fresh = true;
+      } else if (key == '%') {
+        final n = (double.tryParse(display) ?? 0) / 100;
+        display = n.toString();
+        fresh = false;
+      } else if (key == '.') {
+        if (fresh) {
+          display = '0.';
+          fresh = false;
+        } else if (!display.contains('.')) {
+          display += '.';
+        }
       } else if (key == '⌫') {
         display =
             display.length > 1 ? display.substring(0, display.length - 1) : '0';
@@ -376,67 +387,91 @@ class _AmountCalculatorState extends State<AmountCalculator> {
     });
   }
 
+  void accept() {
+    setState(() {
+      error = null;
+      evaluate();
+    });
+    final n = double.tryParse(display);
+    if (error == null &&
+        n != null &&
+        n.isFinite &&
+        n >= 1 &&
+        n <= 9007199254740991) {
+      Navigator.pop(context, n.round());
+    } else if (error == null) {
+      setState(() => error = 'مبلغ باید مثبت باشد');
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: const Text('ماشین حساب · تومان'),
-        content: SizedBox(
-            width: 310,
+  Widget build(BuildContext context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(display,
-                          style: Theme.of(context).textTheme.headlineSmall))),
-              if (operation != null)
-                Text(accumulator.toString() + ' ' + operation!),
-              if (error != null) Text(error!),
+              const Text('ماشین حساب · تومان',
+                  textDirection: TextDirection.rtl),
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                    color:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(14)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (operation != null)
+                        Text('${accumulator.toString()} $operation'),
+                      FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(display,
+                              style:
+                                  Theme.of(context).textTheme.headlineMedium)),
+                      if (error != null)
+                        Text(error!, textDirection: TextDirection.rtl),
+                    ]),
+              ),
               for (final row in const [
-                ['C', '⌫', '÷', '×'],
-                ['7', '8', '9', '−'],
-                ['4', '5', '6', '+'],
-                ['1', '2', '3', '='],
-                ['0', '00'],
+                ['C', '⌫', '%', '÷'],
+                ['7', '8', '9', '×'],
+                ['4', '5', '6', '−'],
+                ['1', '2', '3', '+'],
+                ['0', '00', '.', '='],
               ])
                 Row(children: [
                   for (final key in row)
                     Expanded(
                         child: Padding(
-                            padding: const EdgeInsets.all(2),
+                            padding: const EdgeInsets.all(3),
                             child: OutlinedButton(
-                                onPressed: () {
-                                  if (key == '00') {
-                                    press('0');
-                                    press('0');
-                                  } else {
-                                    press(key);
-                                  }
-                                },
-                                child: Text(key)))),
+                              onPressed: () {
+                                if (key == '00') {
+                                  press('0');
+                                  press('0');
+                                } else {
+                                  press(key);
+                                }
+                              },
+                              style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(40, 48)),
+                              child: Text(key,
+                                  style: const TextStyle(fontSize: 20)),
+                            ))),
                 ]),
-            ])),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('انصراف')),
-          FilledButton(
-              onPressed: () {
-                setState(() {
-                  error = null;
-                  evaluate();
-                });
-                final n = double.tryParse(display);
-                if (error == null &&
-                    n != null &&
-                    n.isFinite &&
-                    n >= 1 &&
-                    n <= 9007199254740991) {
-                  Navigator.pop(context, n.round());
-                } else if (error == null) {
-                  setState(() => error = 'مبلغ باید مثبت باشد');
-                }
-              },
-              child: const Text('استفاده از مبلغ')),
-        ],
+              const SizedBox(height: 8),
+              SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                      onPressed: accept,
+                      child: const Text('استفاده از مبلغ',
+                          textDirection: TextDirection.rtl))),
+            ]),
+          ),
+        ),
       );
 }

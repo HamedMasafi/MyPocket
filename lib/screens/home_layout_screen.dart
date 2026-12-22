@@ -10,24 +10,37 @@ class HomeLayoutScreen extends StatelessWidget {
           valueListenable: HomeLayout.order,
           builder: (context, order, _) => ValueListenableBuilder<Set<String>>(
             valueListenable: HomeLayout.hidden,
-            builder: (context, hidden, _) => ReorderableListView(
-              padding: const EdgeInsets.all(16),
-              onReorder: HomeLayout.move,
-              children: [
-                for (final id in order)
-                  Card(
-                      key: ValueKey(id),
-                      child: SwitchListTile(
-                        title: Text(HomeLayout.labels[id]!),
-                        subtitle: Text(hidden.contains(id)
-                            ? 'پنهان'
-                            : 'نمایش داده می‌شود'),
-                        value: !hidden.contains(id),
-                        onChanged: (_) =>
-                            HomeLayout.toggle(id, visibility: true),
-                      )),
-              ],
-            ),
+            builder: (context, hidden, _) {
+              final items = order.where((id) => id != 'overview').toList();
+              return ReorderableListView(
+                buildDefaultDragHandles: false,
+                padding: const EdgeInsets.all(16),
+                onReorder: (oldIndex, newIndex) =>
+                    HomeLayout.move(oldIndex + 1, newIndex + 1),
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Card(
+                        key: ValueKey(items[i]),
+                        child: Row(children: [
+                          ReorderableDragStartListener(
+                              index: i,
+                              child: const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: Icon(Icons.drag_handle))),
+                          Expanded(
+                              child: SwitchListTile(
+                            title: Text(HomeLayout.labels[items[i]]!),
+                            subtitle: Text(hidden.contains(items[i])
+                                ? 'پنهان'
+                                : 'نمایش داده می‌شود'),
+                            value: !hidden.contains(items[i]),
+                            onChanged: (_) =>
+                                HomeLayout.toggle(items[i], visibility: true),
+                          )),
+                        ])),
+                ],
+              );
+            },
           ),
         ),
       );

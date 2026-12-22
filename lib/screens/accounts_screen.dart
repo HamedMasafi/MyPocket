@@ -231,6 +231,7 @@ class _AccountDialogState extends State<AccountDialog> {
       balance,
       bankName,
       accountNumber,
+      iban,
       cardNumber,
       expiry,
       cvv,
@@ -253,6 +254,7 @@ class _AccountDialogState extends State<AccountDialog> {
     bankName = field(a?.bankName);
     bankKey = bankLogoKey(a?.bankName);
     accountNumber = field(a?.accountNumber);
+    iban = field(a?.iban);
     cardNumber = field(formatCard(a?.cardNumber ?? ''));
     expiry = field(a?.cardExpiry);
     cvv = field(a?.cvv2);
@@ -271,6 +273,7 @@ class _AccountDialogState extends State<AccountDialog> {
       balance,
       bankName,
       accountNumber,
+      iban,
       cardNumber,
       expiry,
       cvv,
@@ -337,24 +340,28 @@ class _AccountDialogState extends State<AccountDialog> {
           bankName: kind == AccountDetailsKind.bank ? optional(bankName) : null,
           accountNumber:
               kind == AccountDetailsKind.bank ? optional(accountNumber) : null,
+          iban: kind == AccountDetailsKind.bank ? optional(iban) : null,
           cardNumber:
               kind == AccountDetailsKind.bank && card.isNotEmpty ? card : null,
           cardExpiry: kind == AccountDetailsKind.bank ? optional(expiry) : null,
           cvv2: kind == AccountDetailsKind.bank ? optional(cvv) : null,
-          firstName: kind == AccountDetailsKind.person ? optional(first) : null,
-          lastName: kind == AccountDetailsKind.person ? optional(last) : null,
+          firstName:
+              kind != AccountDetailsKind.general ? optional(first) : null,
+          lastName: kind != AccountDetailsKind.general ? optional(last) : null,
           phone: kind == AccountDetailsKind.person ? optional(phone) : null,
         ));
   }
 
   Widget field(TextEditingController c, String label,
           {TextInputType? keyboard, bool obscure = false, bool card = false}) =>
-      TextField(
-          controller: c,
-          keyboardType: keyboard,
-          obscureText: obscure,
-          inputFormatters: card ? [CardNumberFormatter()] : null,
-          decoration: InputDecoration(labelText: label));
+      Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: TextField(
+              controller: c,
+              keyboardType: keyboard,
+              obscureText: obscure,
+              inputFormatters: card ? [CardNumberFormatter()] : null,
+              decoration: InputDecoration(labelText: label)));
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -390,6 +397,9 @@ class _AccountDialogState extends State<AccountDialog> {
             if (bankKey == null || bankKey == 'other')
               field(bankName, 'نام بانک'),
             field(accountNumber, 'شماره حساب', keyboard: TextInputType.number),
+            field(iban, 'شماره شبا', keyboard: TextInputType.text),
+            field(first, 'نام صاحب حساب'),
+            field(last, 'نام خانوادگی صاحب حساب'),
             field(cardNumber, 'شماره کارت ۱۶ رقمی',
                 keyboard: TextInputType.number, card: true),
             field(expiry, 'تاریخ انقضا'),

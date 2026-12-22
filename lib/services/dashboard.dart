@@ -4,6 +4,36 @@ import 'package:shamsi_date/shamsi_date.dart';
 import '../models/entry.dart';
 import '../models/finance_account.dart';
 
+DateTime shiftJalaliMonth(DateTime date, int offset) {
+  final j = Jalali.fromDateTime(date);
+  final index = j.year * 12 + j.month - 1 + offset;
+  return Jalali(index ~/ 12, index % 12 + 1, 1).toDateTime();
+}
+
+String jalaliMonthLabel(DateTime date) {
+  final j = Jalali.fromDateTime(date);
+  const names = [
+    'فروردین',
+    'اردیبهشت',
+    'خرداد',
+    'تیر',
+    'مرداد',
+    'شهریور',
+    'مهر',
+    'آبان',
+    'آذر',
+    'دی',
+    'بهمن',
+    'اسفند'
+  ];
+  const digits = '۰۱۲۳۴۵۶۷۸۹';
+  var year = j.year.toString();
+  for (var i = 0; i < 10; i++) {
+    year = year.replaceAll('$i', digits[i]);
+  }
+  return '${names[j.month - 1]} $year';
+}
+
 DateTime weekStart(DateTime d) => DateTime(d.year, d.month, d.day)
     .subtract(Duration(days: (d.weekday + 1) % 7));
 bool sameJalaliMonth(DateTime a, DateTime b) {

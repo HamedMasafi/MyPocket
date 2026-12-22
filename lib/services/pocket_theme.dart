@@ -56,7 +56,7 @@ class PocketTheme {
           borderSide: BorderSide(color: scheme.primary, width: 2),
         ),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
