@@ -1,3 +1,4 @@
+import '../services/sync_backup.dart';
 import '../services/pocket_theme.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -83,6 +84,47 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
     }
   }
 
+  Future<void> syncBackups() async {
+    try {
+      final files = await SyncBackup().list();
+      if (!mounted) return;
+      if (files.isEmpty) {
+        message('پشتیبان پیش از همگام‌سازی موجود نیست.');
+        return;
+      }
+      final file = await showDialog<File>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: const Text('پشتیبان‌های پیش از همگام‌سازی'),
+                content: SizedBox(
+                    width: 420,
+                    height: 300,
+                    child: ListView(children: [
+                      for (final f in files)
+                        ListTile(
+                            title: Text(f.uri.pathSegments.last),
+                            onTap: () => Navigator.pop(context, f)),
+                    ])),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('انصراف'))
+                ],
+              ));
+      if (file == null ||
+          !mounted ||
+          !await confirm('این پشتیبان جایگزین اطلاعات فعلی شود؟')) return;
+      if (!mounted) return;
+      setState(() => busy = true);
+      await service.restore(await file.readAsString());
+      if (mounted) Navigator.pop(context, true);
+    } catch (_) {
+      message('بازیابی پشتیبان ناموفق بود.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> reset() async {
     if (!await confirm(
         'همه اطلاعات فعلی پاک و حساب‌های پیش‌فرض دوباره ایجاد می‌شوند.'))
@@ -126,6 +168,12 @@ class _BackupCenterScreenState extends State<BackupCenterScreen> {
               'بازگردانی پشتیبان',
               'جایگزینی اطلاعات از فایل پشتیبان',
               restore
+            ),
+            (
+              Icons.history_rounded,
+              'پشتیبان‌های همگام‌سازی',
+              'بازیابی نسخه پیش از همگام‌سازی',
+              syncBackups
             ),
             (
               Icons.file_open_rounded,

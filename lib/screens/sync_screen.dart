@@ -56,7 +56,7 @@ class _SyncScreenState extends State<SyncScreen> {
               builder: (context) => AlertDialog(
                       title: const Text('درخواست همگام‌سازی'),
                       content: Text(join
-                          ? '$name درخواست دریافت اطلاعات این دستگاه را دارد.'
+                          ? '$name درخواست ادغام اطلاعات دو مجموعه مستقل را دارد.'
                           : '$name درخواست همگام‌سازی تغییرات را دارد.'),
                       actions: [
                         TextButton(
@@ -79,7 +79,7 @@ class _SyncScreenState extends State<SyncScreen> {
         builder: (context) => AlertDialog(
                 title: Text('همگام‌سازی با ${peer.name}؟'),
                 content: Text(join
-                    ? 'اطلاعات این دستگاه با اطلاعات دستگاه مقابل جایگزین می‌شود.'
+                    ? 'اطلاعات هر دو دستگاه ادغام می‌شود. رکوردهای هم‌شناسه با آخرین تغییر انتخاب می‌شوند.'
                     : 'تغییرات هر دو دستگاه همگام می‌شوند.'),
                 actions: [
                   TextButton(

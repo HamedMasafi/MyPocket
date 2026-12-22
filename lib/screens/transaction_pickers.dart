@@ -38,18 +38,58 @@ class _AccountPickerState extends State<AccountPicker> {
   String query = '';
   String normalize(String s) =>
       s.trim().toLowerCase().replaceAll('ي', 'ی').replaceAll('ك', 'ک');
+
   @override
   Widget build(BuildContext context) {
     final parents =
         widget.accounts.map((a) => a.parentId).whereType<String>().toSet();
-    final choices = widget.accounts
+    final term = normalize(query);
+    final visible = widget.accounts
         .where((a) =>
             !parents.contains(a.id) &&
             (!a.isRoot || a.id == 'cash' || a.id == 'wallet') &&
             (widget.allowed?.call(a) ?? true) &&
-            normalize(accountPath(a, widget.accounts))
-                .contains(normalize(query)))
+            normalize(accountPath(a, widget.accounts)).contains(term))
         .toList();
+    final included = <String>{};
+    final byId = {for (final a in widget.accounts) a.id: a};
+    for (final leaf in visible) {
+      FinanceAccount? current = leaf;
+      while (current != null && included.add(current.id)) {
+        current = byId[current.parentId];
+      }
+    }
+    final selectable = visible.map((a) => a.id).toSet();
+    Widget node(FinanceAccount a, Set<String> ancestors) {
+      final children = widget.accounts
+          .where((c) =>
+              c.parentId == a.id &&
+              included.contains(c.id) &&
+              !ancestors.contains(c.id))
+          .toList();
+      if (children.isEmpty && selectable.contains(a.id)) {
+        return ListTile(
+            leading: AccountAvatar(account: a),
+            title: Text(a.name),
+            trailing:
+                widget.selected == a.id ? const Icon(Icons.check_circle) : null,
+            onTap: () => Navigator.pop(context, a.id));
+      }
+      return ExpansionTile(
+        key: ValueKey('${a.id}:$term'),
+        initiallyExpanded: term.isNotEmpty ||
+            (widget.selected != null &&
+                accountPath(byId[widget.selected] ?? a, widget.accounts)
+                    .startsWith(accountPath(a, widget.accounts))),
+        leading: AccountAvatar(account: a),
+        title: Text(a.name),
+        childrenPadding: const EdgeInsetsDirectional.only(start: 16),
+        children: [
+          for (final child in children) node(child, {...ancestors, a.id})
+        ],
+      );
+    }
+
     return AlertDialog(
       title: Text(widget.title),
       content: SizedBox(
@@ -62,21 +102,18 @@ class _AccountPickerState extends State<AccountPicker> {
                 onChanged: (v) => setState(() => query = v)),
             const SizedBox(height: 8),
             Expanded(
-                child: choices.isEmpty
+                child: visible.isEmpty
                     ? const Center(child: Text('حسابی پیدا نشد'))
-                    : ListView.builder(
-                        itemCount: choices.length,
-                        itemBuilder: (context, index) {
-                          final a = choices[index];
-                          return ListTile(
-                              leading: AccountAvatar(account: a),
-                              title: Text(a.name),
-                              subtitle: Text(accountPath(a, widget.accounts)),
-                              trailing: widget.selected == a.id
-                                  ? const Icon(Icons.check_circle)
-                                  : null,
-                              onTap: () => Navigator.pop(context, a.id));
-                        })),
+                    : ListView(children: [
+                        for (final root in widget.accounts
+                            .where((a) => a.isRoot && included.contains(a.id)))
+                          node(root, {}),
+                        for (final a in widget.accounts.where((a) =>
+                            !a.isRoot &&
+                            !byId.containsKey(a.parentId) &&
+                            included.contains(a.id)))
+                          node(a, {}),
+                      ])),
           ])),
       actions: [
         TextButton(

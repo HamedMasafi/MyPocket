@@ -67,7 +67,7 @@ class _ShareChartState extends State<ShareChart> {
             }
           }
         },
-        child: CustomPaint(painter: _PiePainter(values)),
+        child: CustomPaint(painter: _PiePainter(values, selectedIndex)),
       ),
     );
     final legend = Column(
@@ -135,14 +135,21 @@ class _ShareChartState extends State<ShareChart> {
 
 class _PiePainter extends CustomPainter {
   final List<double> values;
-  const _PiePainter(this.values);
+  final int selectedIndex;
+  const _PiePainter(this.values, this.selectedIndex);
   @override
   void paint(Canvas canvas, Size size) {
     var angle = -math.pi / 2;
     for (var i = 0; i < values.length; i++) {
       final sweep = values[i] * math.pi * 2;
-      canvas.drawArc((Offset.zero & size).deflate(2), angle, sweep, true,
+      canvas.save();
+      if (i == selectedIndex) {
+        final middle = angle + sweep / 2;
+        canvas.translate(math.cos(middle) * 6, math.sin(middle) * 6);
+      }
+      canvas.drawArc((Offset.zero & size).deflate(8), angle, sweep, true,
           Paint()..color = ShareChart.colors[i % ShareChart.colors.length]);
+      canvas.restore();
       angle += sweep;
     }
   }

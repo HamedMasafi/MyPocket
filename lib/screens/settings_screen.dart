@@ -1,3 +1,4 @@
+import 'about_screen.dart';
 import 'home_layout_screen.dart';
 import 'package:flutter/material.dart';
 import '../services/theme_mode.dart';
@@ -158,12 +159,14 @@ class SettingsScreen extends StatelessWidget {
                     ('همگام‌سازی محلی', Icons.sync_rounded, const SyncScreen()),
                   ]),
                   const SizedBox(height: 16),
-                  const Card(
+                  Card(
                       child: ListTile(
-                    leading: Icon(Icons.info_outline),
-                    title: Text('درباره ما'),
-                    subtitle: Text(
-                        'کیف پول من، ابزار مدیریت مالی خانواده. با سپاس از حامد مصافی.'),
+                    leading: const Icon(Icons.info_outline),
+                    title: const Text('درباره ما'),
+                    trailing: const Icon(Icons.arrow_forward_rounded),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                            builder: (_) => const AboutScreen())),
                   )),
                 ]),
           )),

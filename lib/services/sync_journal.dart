@@ -72,6 +72,21 @@ class SyncJournal {
     await write(records);
   }
 
+  // Independent datasets have no shared deletion history. Preserve live rows
+  // from either side, resolving matching IDs using the usual timestamp rule.
+  static Map<String, Json> mergeIndependent(
+          Map<String, Json> a, Map<String, Json> b) =>
+      merge(
+        {
+          for (final e in a.entries)
+            if (e.value['value'] != null) e.key: e.value
+        },
+        {
+          for (final e in b.entries)
+            if (e.value['value'] != null) e.key: e.value
+        },
+      );
+
   static Map<String, Json> merge(Map<String, Json> a, Map<String, Json> b) {
     final result = Map<String, Json>.from(a);
     for (final e in b.entries) {

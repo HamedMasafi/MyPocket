@@ -148,8 +148,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
           for (final child in children) node(child, depth + 1),
           if (depth < 3)
             ListTile(
-                leading: const Icon(Icons.add_circle_outline),
-                title: const Text('افزودن زیرحساب'),
+                leading: Icon(Icons.add_circle_outline,
+                    color: Colors.green.shade600),
+                title: Text('افزودن حساب',
+                    style: TextStyle(
+                        color: Colors.green.shade700,
+                        fontWeight: FontWeight.w700)),
                 onTap: () => edit(parentId: a.id)),
         ]);
   }

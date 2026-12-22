@@ -1,3 +1,4 @@
+import 'sync_backup.dart';
 import '../models/bank_observation.dart';
 import '../data/bank_observation_store.dart';
 import 'dart:async';
@@ -141,6 +142,7 @@ class SyncService {
               .any((a) => a.parentId != null && !ids.contains(a.parentId))) {
         throw const FormatException('Invalid account tree');
       }
+      await SyncBackup().save();
       await BackupService().replace(
           accounts,
           rows('members', FamilyMember.fromJson),
@@ -177,8 +179,11 @@ class SyncService {
       }
       final local = await snapshot();
       if (body['join'] == true) {
+        final merged =
+            SyncJournal.mergeIndependent(local, decodeRecords(body['records']));
+        await applyRecords(merged, dataset);
         request.response
-            .write(jsonEncode({'dataset': dataset, 'records': local}));
+            .write(jsonEncode({'dataset': dataset, 'records': merged}));
       } else {
         if (body['dataset'] != dataset) {
           request.response.statusCode = 409;
@@ -213,7 +218,7 @@ class SyncService {
         'name': Platform.localHostname,
         'dataset': dataset,
         'join': join,
-        if (!join) 'records': local
+        'records': local
       }));
       final response =
           await request.close().timeout(const Duration(seconds: 20));
@@ -225,7 +230,10 @@ class SyncService {
       final body = jsonDecode(await utf8.decoder.bind(response).join())
           as Map<String, dynamic>;
       final remote = decodeRecords(body['records']);
-      await applyRecords(join ? remote : SyncJournal.merge(local, remote),
+      await applyRecords(
+          join
+              ? SyncJournal.mergeIndependent(local, remote)
+              : SyncJournal.merge(local, remote),
           body['dataset'] as String);
     } finally {
       client.close(force: true);
