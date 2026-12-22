@@ -1,3 +1,4 @@
+import '../app_version.dart';
 import 'package:flutter/material.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -24,6 +25,11 @@ class AboutScreen extends StatelessWidget {
                       ]))),
           const Card(
               child: Column(children: [
+            ListTile(
+                leading: Icon(Icons.info_outline),
+                title: Text('نسخه برنامه'),
+                subtitle:
+                    Text(AppVersion.full, textDirection: TextDirection.ltr)),
             ListTile(
                 leading: Icon(Icons.person_outline),
                 title: Text('صاحب پروژه'),

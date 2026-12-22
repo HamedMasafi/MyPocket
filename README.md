@@ -24,3 +24,5 @@ flutter run
 
 
 [راهنمای منطق همگام‌سازی و بازیابی](docs/SYNC.md)
+
+[راهنمای نسخه و انتشار](docs/RELEASES.md)

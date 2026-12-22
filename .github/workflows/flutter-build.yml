@@ -2,8 +2,14 @@ name: Build and release MyPocket
 
 on:
   push:
+    branches: ['**']
+    tags: ['**']
   pull_request:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.ref_type == 'tag' && github.ref || 'nightly' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -61,6 +67,7 @@ jobs:
       - name: Analyze and test
         if: matrix.platform == 'linux'
         run: |
+          python3 tools/version.py --check
           flutter analyze --no-fatal-infos
           flutter test
 
@@ -100,21 +107,48 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
+      - name: Read app version
+        id: version
+        run: echo "value=$(python3 tools/version.py --check)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@v4
         with:
           pattern: MyPocket-*
           path: dist
           merge-multiple: true
 
-      - name: Publish release
+      - name: Publish tagged release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('build-{0}', github.run_number) }}
-          RELEASE_SHA: ${{ github.sha }}
+          RELEASE_TAG: ${{ github.ref_name }}
         run: |
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" dist/* --clobber
           else
-            gh release create "$RELEASE_TAG" dist/* --target "$RELEASE_SHA" --title "MyPocket $RELEASE_TAG" --generate-notes
+            gh release create "$RELEASE_TAG" dist/* --verify-tag --title "MyPocket $RELEASE_TAG" --generate-notes
+          fi
+
+      - name: Publish nightly release
+        if: github.ref_type != 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_SHA: ${{ github.sha }}
+          APP_VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          tag=nightly-build
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
+            gh api --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$RELEASE_SHA" -F force=true >/dev/null
+          else
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$RELEASE_SHA" >/dev/null
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+            gh release edit "$tag" --prerelease --notes "Nightly $APP_VERSION · $RELEASE_SHA"
+          else
+            gh release create "$tag" dist/* --verify-tag --prerelease --title "MyPocket nightly-build" --notes "Nightly $APP_VERSION · $RELEASE_SHA"
           fi
