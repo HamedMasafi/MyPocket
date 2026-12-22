@@ -145,10 +145,13 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                 a.parentId == 'bank' &&
                 bankIdForSms(a.bankName ?? a.name) == message.match.bankId)
             .toList();
-        if (banks.length == 1) {
+        final account = matchBankAccountNumber(
+                message.match.accountNumber, accounts) ??
+            (banks.length == 1 ? banks.first : null);
+        if (account != null) {
           additions.add(BankObservation(
               id: 'sms:${message.id}',
-              accountId: banks.first.id,
+              accountId: account.id,
               at: message.date,
               balanceRial: balance,
               source: 'sms'));
@@ -175,36 +178,39 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
         .where(
             (a) => bankIdForSms(a.bankName ?? a.name) == message.match.bankId)
         .toList();
-    var choices = matching.isEmpty ? banks : matching;
-    final card = message.match.card;
-    if (card != null) {
-      final digits = card.replaceAll(RegExp(r'[^0-9۰-۹٠-٩]'), '');
-      final suffix =
-          digits.length >= 4 ? digits.substring(digits.length - 4) : digits;
-      final byCard = choices
-          .where((a) => a.cardNumber?.endsWith(suffix) ?? false)
-          .toList();
-      if (byCard.isNotEmpty) choices = byCard;
-    }
     if (!mounted) return;
-    if (choices.isEmpty) {
-      setState(() => error = 'ابتدا حساب بانکی را در تنظیمات تعریف کنید.');
-      return;
-    }
-    FinanceAccount? bank;
-    if (matching.isNotEmpty && choices.length == 1) {
-      bank = choices.first;
-    } else {
-      bank = await showDialog<FinanceAccount>(
-          context: context,
-          builder: (context) => SimpleDialog(
-                  title: const Text('حساب بانکی پیامک را انتخاب کنید'),
-                  children: [
-                    for (final a in choices)
-                      SimpleDialogOption(
-                          onPressed: () => Navigator.pop(context, a),
-                          child: Text(a.name))
-                  ]));
+    FinanceAccount? bank =
+        matchBankAccountNumber(message.match.accountNumber, accounts);
+    if (bank == null) {
+      var choices = matching.isEmpty ? banks : matching;
+      final card = message.match.card;
+      if (card != null) {
+        final digits = card.replaceAll(RegExp(r'[^0-9۰-۹٠-٩]'), '');
+        final suffix =
+            digits.length >= 4 ? digits.substring(digits.length - 4) : digits;
+        final byCard = choices
+            .where((a) => a.cardNumber?.endsWith(suffix) ?? false)
+            .toList();
+        if (byCard.isNotEmpty) choices = byCard;
+      }
+      if (choices.isEmpty) {
+        setState(() => error = 'ابتدا حساب بانکی را در تنظیمات تعریف کنید.');
+        return;
+      }
+      if (matching.isNotEmpty && choices.length == 1) {
+        bank = choices.first;
+      } else {
+        bank = await showDialog<FinanceAccount>(
+            context: context,
+            builder: (context) => SimpleDialog(
+                    title: const Text('حساب بانکی پیامک را انتخاب کنید'),
+                    children: [
+                      for (final a in choices)
+                        SimpleDialogOption(
+                            onPressed: () => Navigator.pop(context, a),
+                            child: Text(a.name))
+                    ]));
+      }
     }
     if (bank == null || !mounted) return;
     if (message.match.unitAssumed) {

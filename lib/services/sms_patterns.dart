@@ -11,6 +11,7 @@ class SmsMatch {
   final String? balance;
   final int? balanceRial;
   final String? card;
+  final String? accountNumber;
   final String? date;
   final String? time;
   final DateTime? transactionDate;
@@ -20,6 +21,7 @@ class SmsMatch {
       this.balance,
       this.balanceRial,
       this.card,
+      this.accountNumber,
       this.date,
       this.time,
       this.transactionDate});
@@ -33,6 +35,14 @@ String normalizeSmsDigits(String text) {
     result = result.replaceAll(fa[i], '$i').replaceAll(ar[i], '$i');
   }
   return result;
+}
+
+String? _extractAccountNumber(String message) {
+  final match = RegExp(
+          r'(?:شماره\s*حساب|حساب(?:\s*شماره)?)\s*[:：#-]?\s*([0-9][0-9 \t-]*[0-9]|[0-9]{4,})')
+      .firstMatch(message);
+  final number = match?.group(1)?.replaceAll(RegExp(r'[^0-9]'), '');
+  return number != null && number.length >= 4 ? number : null;
 }
 
 class SmsPatterns {
@@ -188,6 +198,8 @@ class SmsPatterns {
         final balance = extract('balance');
         final balanceValue = int.tryParse(
             (balance ?? '').replaceAll(',', '').replaceAll('٬', ''));
+        final accountNumber =
+            extract('account') ?? _extractAccountNumber(normalized);
         matches.add(SmsMatch(
             bank['bankId'] as String, kind as String, amount, unit as String,
             unitAssumed: unitAssumed,
@@ -196,6 +208,7 @@ class SmsPatterns {
                 ? null
                 : balanceValue * (unit == 'toman' ? 10 : 1),
             card: extract('card'),
+            accountNumber: accountNumber,
             date: date,
             time: time,
             transactionDate: transactionDate));

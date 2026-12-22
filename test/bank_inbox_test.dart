@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypocket/models/entry.dart';
+import 'package:mypocket/models/finance_account.dart';
 import 'package:mypocket/services/bank_inbox.dart';
 import 'package:mypocket/services/sms_patterns.dart';
 
@@ -42,5 +43,57 @@ void main() {
         smsId: found.first.id);
     expect(BankInbox.classify(rows, [Entry.fromJson(entry.toJson())], patterns),
         isEmpty);
+  });
+
+  test('extracts account numbers from SMS text for account matching', () {
+    const patterns = SmsPatterns([
+      {
+        'bankId': 'mellat',
+        'rules': [
+          {
+            'kind': 'expense',
+            'unit': 'rial',
+            'pattern': r'برداشت.*?(?<amount>[0-9,]+)',
+          }
+        ]
+      }
+    ]);
+    final match = patterns
+        .parse('برداشت ۱,۰۰۰ ریال\nشماره حساب: ۱۲۳۴ ۵۶۷۸')
+        .single;
+    expect(match.accountNumber, '12345678');
+
+    const accounts = [
+      FinanceAccount(
+          id: 'mellat-1',
+          parentId: 'bank',
+          name: 'ملت اول',
+          accountNumber: '12345678'),
+      FinanceAccount(
+          id: 'mellat-2',
+          parentId: 'bank',
+          name: 'ملت دوم',
+          accountNumber: '87654321'),
+    ];
+    expect(matchBankAccountNumber(match.accountNumber, accounts)?.id,
+        'mellat-1');
+  });
+
+  test('matches a unique account suffix but rejects ambiguous matches', () {
+    const accounts = [
+      FinanceAccount(
+          id: 'first',
+          parentId: 'bank',
+          name: 'اول',
+          accountNumber: '12345678'),
+      FinanceAccount(
+          id: 'second',
+          parentId: 'bank',
+          name: 'دوم',
+          accountNumber: '87655678'),
+    ];
+    expect(matchBankAccountNumber('5678', accounts), isNull);
+    expect(matchBankAccountNumber('5678', [accounts.first])?.id, 'first');
+    expect(matchBankAccountNumber('7654', accounts), isNull);
   });
 }
