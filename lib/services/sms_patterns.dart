@@ -57,9 +57,51 @@ class SmsPatterns {
     return SmsPatterns(banks);
   }
 
+  String? senderHint(String sender) {
+    String normalize(String s) => normalizeSmsDigits(s)
+        .toLowerCase()
+        .replaceAll(RegExp(r'[\s\u200e\u200f\u202a-\u202e]'), '');
+    final value = normalize(sender);
+    if (value.isEmpty) return null;
+    final matches = banks
+        .where((bank) => (bank['senderAliases'] as List? ?? const [])
+            .whereType<String>()
+            .any((alias) => normalize(alias) == value))
+        .toList();
+    return matches.length == 1 ? matches.single['bankId'] as String : null;
+  }
+
+  // Balance-only notifications need an explicit unit and an unambiguous bank.
+  (String, int)? parseBalance(String message, {String? bankHint}) {
+    String normalize(String s) =>
+        normalizeSmsDigits(s).replaceAll('ي', 'ی').replaceAll('ك', 'ک');
+    final text = normalize(message)
+        .replaceAll(RegExp(r'[\u200e\u200f\u202a-\u202e\u2066-\u2069]'), '');
+    final candidates = banks.where((bank) {
+      if (bankHint != null) return bank['bankId'] == bankHint;
+      final name = normalize(bank['bankName'] as String? ?? '');
+      if (name.isEmpty) return false;
+      return text.contains('بانک $name') || text.contains('$name بانک');
+    }).toList();
+    if (candidates.length != 1) return null;
+    final match = RegExp(
+            r'(?:موجودی|مانده(?:\s*حساب)?)\s*[:：]?\s*(-?[0-9,٬]+)\s*(ریال|تومان)')
+        .firstMatch(text);
+    if (match == null) return null;
+    final amount =
+        int.tryParse(match.group(1)!.replaceAll(',', '').replaceAll('٬', ''));
+    if (amount == null) return null;
+    return (
+      candidates.single['bankId'] as String,
+      amount * (match.group(2) == 'تومان' ? 10 : 1)
+    );
+  }
+
   List<SmsMatch> parse(String message,
       {String? bankHint, DateTime? referenceDate}) {
     final normalized = normalizeSmsDigits(message)
+        .replaceAll('ي', 'ی')
+        .replaceAll('ك', 'ک')
         .replaceAll('\\', '\n')
         .replaceAll(RegExp(r'[\u200e\u200f\u202a-\u202e\u2066-\u2069]'), '');
     final matches = <SmsMatch>[];
@@ -97,6 +139,13 @@ class SmsPatterns {
             referenceDate != null) {
           final year = Jalali.fromDateTime(referenceDate).year;
           date = year.toString() + '/' + date;
+        }
+        if (date != null &&
+            referenceDate != null &&
+            RegExp(r'^\d{2}/\d{2}/\d{2}$').hasMatch(date)) {
+          final parts = date.split('/');
+          final century = Jalali.fromDateTime(referenceDate).year ~/ 100 * 100;
+          date = '${century + int.parse(parts[0])}/${parts[1]}/${parts[2]}';
         }
         final time = extract('time');
         final transactionDate = parseSmsJalali(date, time);

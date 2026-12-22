@@ -211,16 +211,6 @@ class DashboardView extends StatelessWidget {
         ));
   }
 
-  String summary(String id) => switch (id) {
-        'overview' => 'درآمد ${money(income)} · هزینه ${money(expense)}',
-        'sms' => pendingSms == null
-            ? '—'
-            : '${persianDigits(pendingSms.toString())} پردازش‌نشده',
-        'expenses' => money(groups.fold<int>(0, (n, e) => n + e.value)),
-        'banks' => '${persianDigits(banks.length.toString())} حساب',
-        _ => '',
-      };
-
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
@@ -246,6 +236,8 @@ class DashboardView extends StatelessWidget {
                       _MonthOverview(
                           income: money(income),
                           expense: money(expense),
+                          incomeRial: income,
+                          expenseRial: expense,
                           month: selectedMonth ?? DateTime.now(),
                           onMonthChanged: onMonthChanged),
                       const SizedBox(height: 16),
@@ -257,7 +249,6 @@ class DashboardView extends StatelessWidget {
                             padding: const EdgeInsets.only(bottom: 16),
                             child: _HomePanel(
                               id: id,
-                              summary: summary(id),
                               collapsed: collapsed.contains(id),
                               child: switch (id) {
                                 'sms' => smsCard(context),
@@ -288,11 +279,14 @@ class DashboardView extends StatelessWidget {
 
 class _MonthOverview extends StatelessWidget {
   final String income, expense;
+  final int incomeRial, expenseRial;
   final DateTime month;
   final ValueChanged<int>? onMonthChanged;
   const _MonthOverview(
       {required this.income,
       required this.expense,
+      required this.incomeRial,
+      required this.expenseRial,
       required this.month,
       this.onMonthChanged});
 
@@ -378,6 +372,9 @@ class _MonthOverview extends StatelessWidget {
                             Expanded(child: b),
                           ]);
                     }),
+                    const SizedBox(height: 18),
+                    _IncomeExpenseGauge(
+                        income: incomeRial, expense: expenseRial),
                   ]),
             ),
           ),
@@ -408,6 +405,80 @@ class _MonthOverview extends StatelessWidget {
   }
 }
 
+class _IncomeExpenseGauge extends StatelessWidget {
+  final int income, expense;
+  const _IncomeExpenseGauge({required this.income, required this.expense});
+  @override
+  Widget build(BuildContext context) {
+    final total = income + expense;
+    final share = total <= 0 ? null : (income / total).clamp(0.0, 1.0);
+    final ratio = expense > 0
+        ? persianDigits((income / expense).toStringAsFixed(2))
+            .replaceAll('.', '٫')
+        : null;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('نسبت درآمد به هزینه',
+          textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
+      Center(
+          child: SizedBox(
+              width: 220,
+              height: 104,
+              child: CustomPaint(painter: _GaugePainter(share)))),
+      Text(
+          total <= 0
+              ? 'بدون گردش'
+              : ratio == null
+                  ? 'بدون هزینه'
+                  : '$ratio برابر',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+              color: Colors.white, fontWeight: FontWeight.w700)),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [
+        Text('درآمد', style: TextStyle(color: Color(0xff83e6ba))),
+        Text('هزینه', style: TextStyle(color: Color(0xffffb1b8))),
+      ]),
+    ]);
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  final double? share;
+  const _GaugePainter(this.share);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height - 12);
+    final radius = math.min(size.width / 2 - 12, size.height - 22);
+    final rect = Rect.fromCircle(center: center, radius: radius);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 12
+      ..strokeCap = StrokeCap.round;
+    const colors = [Color(0xffef6876), Color(0xffffb454), Color(0xff52ce98)];
+    for (var i = 0; i < 3; i++) {
+      paint.color = share == null ? const Color(0xff777591) : colors[i];
+      canvas.drawArc(rect, math.pi + i * math.pi / 3 + .03, math.pi / 3 - .06,
+          false, paint);
+    }
+    if (share != null) {
+      final angle = math.pi + share! * math.pi;
+      final tip =
+          center + Offset(math.cos(angle), math.sin(angle)) * (radius - 12);
+      canvas.drawLine(
+          center,
+          tip,
+          Paint()
+            ..color = Colors.white
+            ..strokeWidth = 3
+            ..strokeCap = StrokeCap.round);
+      canvas.drawCircle(center, 5, Paint()..color = Colors.white);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _GaugePainter oldDelegate) =>
+      oldDelegate.share != share;
+}
+
 class _OverviewPattern extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -426,14 +497,11 @@ class _OverviewPattern extends CustomPainter {
 }
 
 class _HomePanel extends StatelessWidget {
-  final String id, summary;
+  final String id;
   final bool collapsed;
   final Widget child;
   const _HomePanel(
-      {required this.id,
-      required this.summary,
-      required this.collapsed,
-      required this.child});
+      {required this.id, required this.collapsed, required this.child});
   @override
   Widget build(BuildContext context) => Card(
         margin: EdgeInsets.zero,
@@ -463,13 +531,6 @@ class _HomePanel extends StatelessWidget {
                                   .textTheme
                                   .titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w700))),
-                    if (collapsed) ...[
-                      const SizedBox(width: 8),
-                      Flexible(
-                          child: Text(summary,
-                              style: Theme.of(context).textTheme.bodySmall,
-                              overflow: TextOverflow.ellipsis)),
-                    ],
                     Icon(collapsed
                         ? Icons.expand_more_rounded
                         : Icons.expand_less_rounded),

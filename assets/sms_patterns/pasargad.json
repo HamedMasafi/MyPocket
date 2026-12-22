@@ -13,5 +13,12 @@
       "balancePattern": "مانده\\s*[:：]\\s*([0-9,٬]+)",
       "multiLine": true
     }
+  ],
+  "senderAliases": [
+    "b.pasargad",
+    "B.Pasargad",
+    "098500019000",
+    "98500019000",
+    "+98500019000"
   ]
 }
