@@ -1,0 +1,111 @@
+{
+  "bankId": "sepah",
+  "bankName": "سپه",
+  "rules": [],
+  "senderAliases": [
+    "100072419",
+    "SEPAH",
+    "Sepah",
+    "SEPAHBANK",
+    "SEPAH BANK",
+    "SepahBank",
+    "Sepah Bank",
+    "986715001",
+    "+986715001",
+    "6715001",
+    "986715000",
+    "6715000",
+    "+986715000",
+    "+986715000015",
+    "986715000015",
+    "+989122200207",
+    "200015",
+    "6715000015",
+    "+986830068400107",
+    "98715000015",
+    "6715000016"
+  ],
+  "messageNames": [
+    "بانک سپه",
+    "سپه بانک"
+  ],
+  "generatedRules": [
+    {
+      "kind": "income",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "واریز[\\s\\S]*?مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "برداشت[\\s\\S]*?مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])\\s*[:：]?\\s*برداشت",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "برداشت\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "برداشت[\\s\\S]*?مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})"
+    },
+    {
+      "kind": "income",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "واریز[\\s\\S]*?مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})"
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "برداشت\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})"
+    },
+    {
+      "kind": "income",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])[\\s\\S]*?واریز",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    }
+  ]
+}

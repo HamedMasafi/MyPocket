@@ -7,6 +7,7 @@ class SmsMatch {
   final String kind;
   final int amount;
   final String unit;
+  final bool unitAssumed;
   final String? balance;
   final int? balanceRial;
   final String? card;
@@ -15,7 +16,8 @@ class SmsMatch {
   final DateTime? transactionDate;
 
   const SmsMatch(this.bankId, this.kind, this.amount, this.unit,
-      {this.balance,
+      {this.unitAssumed = false,
+      this.balance,
       this.balanceRial,
       this.card,
       this.date,
@@ -71,14 +73,30 @@ class SmsPatterns {
     return matches.length == 1 ? matches.single['bankId'] as String : null;
   }
 
+  String? messageHint(String message) {
+    String normalize(String s) => normalizeSmsDigits(s)
+        .replaceAll('ي', 'ی')
+        .replaceAll('ك', 'ک')
+        .replaceAll(RegExp(r'[\s\u200e\u200f\u202a-\u202e]+'), ' ')
+        .trim();
+    final text = normalize(message);
+    final matches = banks
+        .where((bank) => (bank['messageNames'] as List? ?? const [])
+            .whereType<String>()
+            .any((name) => text.contains(normalize(name))))
+        .toList();
+    return matches.length == 1 ? matches.single['bankId'] as String : null;
+  }
+
   // Balance-only notifications need an explicit unit and an unambiguous bank.
   (String, int)? parseBalance(String message, {String? bankHint}) {
     String normalize(String s) =>
         normalizeSmsDigits(s).replaceAll('ي', 'ی').replaceAll('ك', 'ک');
     final text = normalize(message)
         .replaceAll(RegExp(r'[\u200e\u200f\u202a-\u202e\u2066-\u2069]'), '');
+    final resolvedHint = bankHint ?? messageHint(text);
     final candidates = banks.where((bank) {
-      if (bankHint != null) return bank['bankId'] == bankHint;
+      if (resolvedHint != null) return bank['bankId'] == resolvedHint;
       final name = normalize(bank['bankName'] as String? ?? '');
       if (name.isEmpty) return false;
       return text.contains('بانک $name') || text.contains('$name بانک');
@@ -105,14 +123,18 @@ class SmsPatterns {
         .replaceAll('\\', '\n')
         .replaceAll(RegExp(r'[\u200e\u200f\u202a-\u202e\u2066-\u2069]'), '');
     final matches = <SmsMatch>[];
+    final resolvedHint = bankHint ?? messageHint(normalized);
     for (final bank in banks) {
-      if (bankHint != null &&
-          bankHint != bank['bankId'] &&
-          bankHint != bank['bankName']) continue;
-      for (final rule in bank['rules'] as List) {
-        if (rule['requiresHint'] == true && bankHint == null) continue;
+      if (resolvedHint != null &&
+          resolvedHint != bank['bankId'] &&
+          resolvedHint != bank['bankName']) continue;
+      for (final rule in [
+        ...bank['rules'] as List,
+        ...?bank['generatedRules'] as List?
+      ]) {
+        if (rule['requiresHint'] == true && resolvedHint == null) continue;
         var kind = rule['kind'];
-        final unit = rule['unit'];
+        var unit = rule['unit'];
         if (unit != 'rial' && unit != 'toman') continue;
         final match = RegExp(rule['pattern'] as String,
                 multiLine: rule['multiLine'] == true)
@@ -152,13 +174,25 @@ class SmsPatterns {
         final amount = int.tryParse(
             (field('amount') ?? '').replaceAll(',', '').replaceAll('٬', ''));
         if (amount == null || amount <= 0) continue;
+        var unitAssumed = rule['unitAssumed'] == true;
+        if (unitAssumed) {
+          final rawAmount = field('amount')!;
+          final currency = RegExp(RegExp.escape(rawAmount) + r'\s*(ریال|تومان)')
+              .firstMatch(normalized)
+              ?.group(1);
+          if (currency != null) {
+            unit = currency == 'تومان' ? 'toman' : 'rial';
+            unitAssumed = false;
+          }
+        }
         final balance = extract('balance');
         final balanceValue = int.tryParse(
             (balance ?? '').replaceAll(',', '').replaceAll('٬', ''));
         matches.add(SmsMatch(
             bank['bankId'] as String, kind as String, amount, unit as String,
+            unitAssumed: unitAssumed,
             balance: balance,
-            balanceRial: balanceValue == null
+            balanceRial: balanceValue == null || unitAssumed
                 ? null
                 : balanceValue * (unit == 'toman' ? 10 : 1),
             card: extract('card'),

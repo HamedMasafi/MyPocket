@@ -23,5 +23,41 @@
     "+9820004860",
     "9820004860",
     "20004860"
+  ],
+  "messageNames": [
+    "بانک خاورمیانه",
+    "خاورمیانه بانک"
+  ],
+  "generatedRules": [
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "برداشت[\\s\\S]*?مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "income",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "واریز[\\s\\S]*?مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "برداشت\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    }
   ]
 }

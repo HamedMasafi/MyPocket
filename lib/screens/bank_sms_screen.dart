@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../services/bank_inbox.dart';
 import '../services/bank_catalog.dart';
+import '../services/sms_bank_catalog.dart';
 import '../services/persian_calendar.dart';
 import '../data/entry_store.dart';
 import '../data/account_store.dart';
@@ -143,8 +144,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
         final banks = accounts
             .where((a) =>
                 a.parentId == 'bank' &&
-                bankLogoKey(a.bankName ?? a.name) ==
-                    smsCatalogKey(message.match.bankId))
+                bankIdForSms(a.bankName ?? a.name) == message.match.bankId)
             .toList();
         if (banks.length == 1) {
           additions.add(BankObservation(
@@ -173,9 +173,8 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
     final accounts = await AccountStore().load();
     final banks = accounts.where((a) => a.parentId == 'bank').toList();
     final matching = banks
-        .where((a) =>
-            bankLogoKey(a.bankName ?? a.name) ==
-            smsCatalogKey(message.match.bankId))
+        .where(
+            (a) => bankIdForSms(a.bankName ?? a.name) == message.match.bankId)
         .toList();
     var choices = matching.isEmpty ? banks : matching;
     final card = message.match.card;
@@ -209,6 +208,24 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                   ]));
     }
     if (bank == null || !mounted) return;
+    if (message.match.unitAssumed) {
+      final ok = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: const Text('بررسی واحد مبلغ'),
+                content: const Text(
+                    'واحد در قالب مشخص نیست. مبلغ فعلاً ریال فرض شده است. در فرم تراکنش مبلغ را با پیامک تطبیق دهید و در صورت نیاز اصلاح کنید.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('انصراف')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('ادامه')),
+                ],
+              ));
+      if (ok != true || !mounted) return;
+    }
     if (message.match.balanceRial != null) {
       try {
         await BankObservationStore().upsert(BankObservation(
@@ -274,7 +291,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                 Card(
                     child: ListTile(
                         title: Text(
-                            '${bankCatalog[m.match.bankId] ?? m.match.bankId} · ${m.match.kind == 'income' ? 'دریافت' : 'پرداخت'}'),
+                            '${smsBankNames[m.match.bankId] ?? bankCatalog[m.match.bankId] ?? m.match.bankId} · ${m.match.kind == 'income' ? 'دریافت' : 'پرداخت'}'),
                         subtitle: Text(
                             '${formatJalali(m.date)} ${m.date.hour.toString().padLeft(2, '0')}:${m.date.minute.toString().padLeft(2, '0')} · ${m.rial ~/ 10} تومان'
                             '${m.match.transactionDate == null ? ' · زمان دریافت پیامک' : ''}'),

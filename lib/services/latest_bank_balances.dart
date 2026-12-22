@@ -22,8 +22,7 @@ Map<String, BankObservation> latestBankBalances(List<FinanceAccount> accounts,
   for (final message in messages) {
     final balance = message.balanceRial;
     var candidates = banks
-        .where((a) =>
-            bankLogoKey(a.bankName ?? a.name) == smsCatalogKey(message.bankId))
+        .where((a) => bankIdForSms(a.bankName ?? a.name) == message.bankId)
         .toList();
     final card = digits(message.card ?? '');
     if (card.length >= 4) {

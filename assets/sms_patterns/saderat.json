@@ -1,0 +1,68 @@
+{
+  "bankId": "saderat",
+  "bankName": "صادرات",
+  "rules": [],
+  "senderAliases": [
+    "+987007851040",
+    "+9830009419",
+    "9830009419",
+    "30009419",
+    "983-000-9419",
+    "+98200060",
+    "+98200040",
+    "+9820004008",
+    "+98700719",
+    "BankSaderat",
+    "700710",
+    "700718",
+    "98700719",
+    "700719",
+    "7007190"
+  ],
+  "messageNames": [
+    "بانک صادرات",
+    "صادرات بانک"
+  ],
+  "generatedRules": [
+    {
+      "kind": "income",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])\\s*[:：]?\\s*واریز",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])\\s*[:：]?\\s*برداشت",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "برداشت\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    },
+    {
+      "kind": "income",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "واریز\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    }
+  ]
+}

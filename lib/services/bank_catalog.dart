@@ -1,3 +1,5 @@
+import 'sms_bank_catalog.dart';
+
 const bankCatalog = <String, String>{
   'blu': 'بلوبانک',
   'melli': 'ملی',
@@ -53,4 +55,23 @@ String? smsSenderHint(String sender, Iterable<String> ids) {
     if (smsCatalogKey(id) == logo || lower == id.toLowerCase()) return id;
   }
   return null;
+}
+
+String? bankIdForSms(String? name) {
+  if (name == null) return null;
+  String normalize(String value) => value
+      .replaceAll('ي', 'ی')
+      .replaceAll('ك', 'ک')
+      .replaceAll(RegExp(r'[\s‌()_-]'), '')
+      .replaceAll('بانک', '')
+      .replaceAll('موسسه', '')
+      .trim();
+  final key = normalize(name);
+  if (key.isEmpty) return null;
+  for (final item in smsBankNames.entries) {
+    if (normalize(item.value) == key) return item.key;
+  }
+  final logo = bankLogoKey(name);
+  if (logo == 'khavarmiane') return 'khavar';
+  return logo != null && smsBankNames.containsKey(logo) ? logo : null;
 }

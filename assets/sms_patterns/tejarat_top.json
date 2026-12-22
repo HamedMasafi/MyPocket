@@ -1,0 +1,43 @@
+{
+  "bankId": "tejarat_top",
+  "bankName": "تجارت الکترونیک پارسیان(تاپ)",
+  "rules": [],
+  "senderAliases": [
+    "9830007171",
+    "9899902318"
+  ],
+  "messageNames": [
+    "بانک تجارت الکترونیک پارسیان(تاپ)",
+    "تجارت الکترونیک پارسیان(تاپ) بانک"
+  ],
+  "generatedRules": [
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "برداشت[\\s\\S]*?مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})"
+    },
+    {
+      "kind": "income",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "واریز[\\s\\S]*?مبلغ\\s*[:：]?\\s*(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})"
+    },
+    {
+      "kind": "expense",
+      "unit": "rial",
+      "requiresHint": true,
+      "pattern": "(?<amount>[0-9][0-9,٬]*)(?![0-9,٬/.:])\\s*[:：]?\\s*برداشت",
+      "balancePattern": "(?:موجودی|مانده(?:\\s*حساب)?)\\s*[:：]?\\s*(-?[0-9,٬]+)",
+      "datePattern": "(\\d{4}[./-]\\d{1,2}[./-]\\d{1,2}|\\d{2}/\\d{2}/\\d{2})",
+      "timePattern": "(\\d{1,2}:\\d{2})",
+      "unitAssumed": true
+    }
+  ]
+}
