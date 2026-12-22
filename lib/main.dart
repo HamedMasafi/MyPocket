@@ -1,5 +1,4 @@
 import 'models/fiscal_year.dart';
-import 'dart:async';
 import 'services/theme_mode.dart';
 import 'services/home_layout.dart';
 import 'services/pocket_theme.dart';
@@ -67,8 +66,7 @@ class LedgerScreen extends StatefulWidget {
   State<LedgerScreen> createState() => _LedgerScreenState();
 }
 
-class _LedgerScreenState extends State<LedgerScreen>
-    with WidgetsBindingObserver {
+class _LedgerScreenState extends State<LedgerScreen> {
   List<Entry> entries = [];
   List<FinanceAccount> accounts = [];
   List<FiscalYear> years = [];
@@ -76,43 +74,21 @@ class _LedgerScreenState extends State<LedgerScreen>
   bool loading = true, weekly = true, busy = false;
   int monthOffset = 0;
   String? error;
-  Timer? smsTimer;
   int? pendingSms, pendingSmsToday;
-  bool smsPermission = false, checkingSms = false;
+  bool checkingSms = false;
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    if (BankInbox.supported)
-      smsTimer =
-          Timer.periodic(const Duration(seconds: 60), (_) => refreshSms());
     load();
-  }
-
-  @override
-  void dispose() {
-    smsTimer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) refreshSms();
   }
 
   Future<void> refreshSms() async {
     if (!BankInbox.supported || checkingSms) return;
     checkingSms = true;
     try {
-      final inbox = BankInbox();
-      final allowed = await inbox.permission();
-      final pending = allowed
-          ? await inbox.pending(await EntryStore().load())
-          : <BankMessage>[];
+      final pending = await BankInbox().pending(await EntryStore().load());
       if (mounted)
         setState(() {
-          smsPermission = allowed;
           pendingSms = pending.length;
           final now = DateTime.now();
           pendingSmsToday = pending.where((message) {
@@ -270,7 +246,6 @@ class _LedgerScreenState extends State<LedgerScreen>
                   onBankAction: (kind, id) =>
                       add(requestedKind: kind, bankId: id),
                   smsSupported: BankInbox.supported,
-                  smsPermission: smsPermission,
                   pendingSms: pendingSms,
                   pendingSmsToday: pendingSmsToday,
                   onRefresh: load,

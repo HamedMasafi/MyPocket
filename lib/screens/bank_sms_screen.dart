@@ -32,15 +32,10 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
   @override
   void initState() {
     super.initState();
-    if (BankInbox.supported) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (mounted && await inbox.permission() && mounted) {
-          start = DateTime(1970);
-          end = DateTime.now();
-          await search(request: false);
-        }
-      });
-    }
+    start = DateTime(1970);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) search(importDevice: false);
+    });
   }
 
   Future<void> identify() async {
@@ -113,7 +108,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
     }
   }
 
-  Future<void> search({bool request = true}) async {
+  Future<void> search({bool importDevice = true}) async {
     if (DateTime(start.year, start.month, start.day)
         .isAfter(DateTime(end.year, end.month, end.day))) {
       setState(() => error = 'تاریخ شروع باید پیش از پایان باشد.');
@@ -124,7 +119,11 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
       error = null;
     });
     try {
-      if (!await inbox.permission(request: request)) {
+      if (importDevice &&
+          !await inbox.importFromDevice(
+              start: DateTime(start.year, start.month, start.day),
+              end: end,
+              requestPermission: true)) {
         if (mounted)
           setState(() => error =
               'برای خواندن پیامک‌ها مجوز SMS را در تنظیمات برنامه فعال کنید.');
@@ -254,7 +253,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
       final entries = await EntryStore().load();
       if (!entries.any((e) => e.smsId == message.id))
         await EntryStore().save([...entries, result]);
-      if (mounted) await search(request: false);
+      if (mounted) await search(importDevice: false);
     } catch (_) {
       if (mounted) setState(() => error = 'ذخیره تراکنش ناموفق بود.');
     }
@@ -279,6 +278,8 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                     'بازه زمانی را انتخاب کنید و تراکنش‌های بانکی را بررسی کنید.',
                 icon: Icons.sms_rounded,
               ),
+              const Text(
+                  'فهرست از پیامک‌های ذخیره‌شده در برنامه است؛ برای دریافت پیامک‌های جدید، شناسایی را آغاز کنید.'),
               FilledButton.icon(
                   onPressed: busy ? null : identify,
                   icon: const Icon(Icons.manage_search_rounded),

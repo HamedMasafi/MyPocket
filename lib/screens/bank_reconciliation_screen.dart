@@ -1,3 +1,4 @@
+import 'bank_sms_screen.dart';
 import '../services/bank_inbox.dart';
 import '../services/latest_bank_balances.dart';
 import '../services/pocket_theme.dart';
@@ -43,14 +44,13 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
       final e = await EntryStore().load();
       final y = await FiscalStore().load();
       final o = await BankObservationStore().load();
-      List<BankBalanceMessage> messages = [];
+      var messages = <BankBalanceMessage>[];
+      String? smsError;
       if (BankInbox.supported) {
         try {
-          final inbox = BankInbox();
-          if (await inbox.permission())
-            messages = await inbox.balanceMessages();
+          messages = await BankInbox().balanceMessages();
         } catch (_) {
-          // Saved observations remain available when SMS cannot be read.
+          smsError = 'خواندن پیامک‌های ذخیره‌شده ناموفق بود.';
         }
       }
       final latest = latestBankBalances(a, messages, o);
@@ -62,7 +62,7 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
           observations = o;
           latestSms = latest;
           loading = false;
-          error = null;
+          error = smsError;
         });
     } catch (_) {
       if (mounted)
@@ -74,15 +74,9 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
   }
 
   Future<void> readSms() async {
-    try {
-      if (!await BankInbox().permission(request: true)) {
-        if (mounted) setState(() => error = 'مجوز خواندن پیامک لازم است.');
-        return;
-      }
-      await load();
-    } catch (_) {
-      if (mounted) setState(() => error = 'خواندن پیامک‌ها ناموفق بود.');
-    }
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const BankSmsScreen()));
+    if (mounted) await load();
   }
 
   Future<void> useSms(BankObservation observation, FinanceAccount bank) async {
@@ -201,8 +195,8 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                   if (BankInbox.supported)
                     TextButton.icon(
                         onPressed: readSms,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('خواندن پیامک‌ها')),
+                        icon: const Icon(Icons.sms_rounded),
+                        label: const Text('رفتن به صفحه پردازش پیامک‌ها')),
                   if (latestSms.isEmpty)
                     const Text('مانده پیامکی قابل انتساب به حساب‌ها پیدا نشد.'),
                   for (final bank

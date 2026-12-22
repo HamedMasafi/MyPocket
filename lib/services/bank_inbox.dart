@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/services.dart';
+import '../data/sms_store.dart';
 import '../models/entry.dart';
 import 'sms_patterns.dart';
 import 'bank_catalog.dart';
@@ -36,7 +37,27 @@ class BankInbox {
 
   Future<List<BankMessage>> pending(List<Entry> entries,
       {DateTime? start, DateTime? end}) async {
-    if (!await permission()) return [];
+    _patterns ??= await SmsPatterns.load();
+    final messages = await SmsStore().load(
+      start: start,
+      end: end == null ? null : DateTime(end.year, end.month, end.day + 1),
+    );
+    return classify([
+      for (final message in messages)
+        {
+          'id': message.id,
+          'address': message.sender,
+          'body': message.body,
+          'date': message.received.millisecondsSinceEpoch,
+        }
+    ], entries, _patterns!);
+  }
+
+  Future<bool> importFromDevice(
+      {DateTime? start, DateTime? end, bool requestPermission = false}) async {
+    if (!supported || !await permission(request: requestPermission)) {
+      return false;
+    }
     final rows = await channel.invokeListMethod<dynamic>('readInbox', {
           'start': start?.millisecondsSinceEpoch ?? 0,
           'end': end == null
@@ -47,28 +68,29 @@ class BankInbox {
                   .millisecondsSinceEpoch,
         }) ??
         [];
-    _patterns ??= await SmsPatterns.load();
-    return classify(rows, entries, _patterns!);
+    final messages = rows.map((raw) {
+      final row = Map<String, dynamic>.from(raw as Map);
+      final received = DateTime.fromMillisecondsSinceEpoch(row['date'] as int);
+      return StoredSms(
+        'android-sms:${row['id']}:${row['date']}',
+        row['address'] as String? ?? '',
+        row['body'] as String? ?? '',
+        received,
+      );
+    }).toList();
+    await SmsStore().save(messages);
+    return true;
   }
 
   Future<List<BankBalanceMessage>> balanceMessages() async {
-    if (!await permission()) return [];
-    final rows = await channel.invokeListMethod<dynamic>('readInbox', {
-          'start': 0,
-          'end': DateTime.now()
-              .add(const Duration(days: 1))
-              .millisecondsSinceEpoch,
-        }) ??
-        [];
     _patterns ??= await SmsPatterns.load();
     final patterns = _patterns!;
     final result = <BankBalanceMessage>[];
-    for (final raw in rows) {
-      final row = Map<String, dynamic>.from(raw as Map);
-      final received = DateTime.fromMillisecondsSinceEpoch(row['date'] as int);
-      final body = row['body'] as String? ?? '';
+    for (final message in await SmsStore().load()) {
+      final received = message.received;
+      final body = message.body;
       if (!body.contains('موجود') && !body.contains('مانده')) continue;
-      final sender = row['address'] as String? ?? '';
+      final sender = message.sender;
       final hint = patterns.senderHint(sender) ??
           smsSenderHint(
               sender, patterns.banks.map((b) => b['bankId'] as String));
@@ -79,8 +101,8 @@ class BankInbox {
           ? patterns.parseBalance(body, bankHint: hint)
           : (match.bankId, match.balanceRial!);
       if (balance == null) continue;
-      result.add(BankBalanceMessage('android-sms:${row['id']}:${row['date']}',
-          balance.$1, match?.transactionDate ?? received, balance.$2,
+      result.add(BankBalanceMessage(message.id, balance.$1,
+          match?.transactionDate ?? received, balance.$2,
           card: match?.card));
     }
     return result;
@@ -93,7 +115,10 @@ class BankInbox {
     for (final raw in rows) {
       final row = Map<String, dynamic>.from(raw as Map);
       final received = DateTime.fromMillisecondsSinceEpoch(row['date'] as int);
-      final id = 'android-sms:${row['id']}:${row['date']}';
+      final rowId = row['id'] as String;
+      final id = rowId.startsWith('android-sms:')
+          ? rowId
+          : 'android-sms:$rowId:${row['date']}';
       if (processed.contains(id)) continue;
       if (!_cache.containsKey(id)) {
         final sender = row['address'] as String? ?? '';

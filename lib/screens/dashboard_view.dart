@@ -18,7 +18,7 @@ class DashboardView extends StatelessWidget {
   final Map<String, String> names;
   final List<FinanceAccount> banks;
   final Map<String, int> balances;
-  final bool weekly, smsPermission, smsSupported;
+  final bool weekly, smsSupported;
   final int? pendingSms, pendingSmsToday;
   final ValueChanged<bool> onPeriodChanged;
   final VoidCallback onTransactions;
@@ -37,7 +37,6 @@ class DashboardView extends StatelessWidget {
     required this.banks,
     required this.balances,
     required this.weekly,
-    required this.smsPermission,
     this.smsSupported = true,
     required this.pendingSms,
     this.pendingSmsToday,
@@ -184,7 +183,7 @@ class DashboardView extends StatelessWidget {
             const PocketSectionTitle(
                 title: 'پیامک‌های بانکی', icon: Icons.sms_rounded),
             const SizedBox(height: 12),
-            if (smsSupported && smsPermission)
+            if (smsSupported)
               Row(children: [
                 metric('کل پردازش‌نشده', pendingSms),
                 const SizedBox(width: 10),
@@ -192,11 +191,16 @@ class DashboardView extends StatelessWidget {
               ])
             else
               Text(
-                  smsSupported
-                      ? 'برای شمارش پیامک‌ها، مجوز خواندن پیامک را در صفحه پردازش بدهید.'
-                      : 'شمارش خودکار پیامک‌های دستگاه در دسکتاپ در دسترس نیست.',
+                  'شمارش پیامک‌های ذخیره‌شده روی دستگاه در دسکتاپ در دسترس نیست.',
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            if (smsSupported) ...[
+              const SizedBox(height: 8),
+              Text(
+                  'شمارش از پایگاه داده برنامه است؛ برای افزودن پیامک‌های جدید، صفحه پردازش را باز کنید.',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ],
             const SizedBox(height: 12),
             Align(
               alignment: AlignmentDirectional.centerStart,
