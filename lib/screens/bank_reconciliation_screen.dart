@@ -29,6 +29,7 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
   List<Entry> entries = [];
   List<FiscalYear> years = [];
   Map<String, BankObservation> latestSms = {};
+  Map<String, BankObservation> latestManual = {};
   bool loading = true;
   String? error;
   @override
@@ -53,12 +54,14 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
         }
       }
       final latest = latestBankBalances(a, messages, o);
+      final manual = latestManualBankBalances(a, o);
       if (mounted)
         setState(() {
           accounts = a;
           entries = e;
           years = y;
           latestSms = latest;
+          latestManual = manual;
           loading = false;
           error = smsError;
         });
@@ -87,6 +90,24 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
     }
   }
 
+  Future<void> enterRealBalance(FinanceAccount bank) async {
+    final result = await showDialog<BankObservation>(
+        context: context,
+        builder: (_) => ObservationDialog(
+            banks: accounts.where((a) => a.parentId == 'bank').toList(),
+            initialBankId: bank.id));
+    if (result == null || !mounted) return;
+    try {
+      await BankObservationStore().upsert(result);
+      await load();
+      final bank = accounts.where((a) => a.id == result.accountId).firstOrNull;
+      if (mounted && bank != null) await reconcile(result, bank);
+    } catch (_) {
+      if (mounted)
+        setState(() => error = 'ثبت مانده واقعی ناموفق بود.');
+    }
+  }
+
   Future<void> addObservation() async {
     final banks = accounts.where((a) => a.parentId == 'bank').toList();
     if (banks.isEmpty) {
@@ -94,11 +115,16 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
       return;
     }
     final result = await showDialog<BankObservation>(
-        context: context, builder: (_) => ObservationDialog(banks: banks));
+        context: context,
+        builder: (_) => ObservationDialog(
+            banks: banks,
+            initialBankId: banks.first.id));
     if (result == null || !mounted) return;
     try {
       await BankObservationStore().upsert(result);
       await load();
+      final bank = accounts.where((a) => a.id == result.accountId).firstOrNull;
+      if (mounted && bank != null) await reconcile(result, bank);
     } catch (_) {
       if (mounted) setState(() => error = 'ذخیره مانده ناموفق بود.');
     }
@@ -114,6 +140,7 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
             'برای ثبت سند اصلاحی، سال مالی این تاریخ باید باز و تأییدشده باشد.');
       return;
     }
+
     if (!mounted) return;
     final other = await showDialog<String>(
         context: context,
@@ -199,20 +226,35 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                       in accounts.where((a) => a.parentId == 'bank'))
                     Builder(builder: (context) {
                       final sms = latestSms[bank.id];
-                      final at = sms?.at ?? DateTime.now();
-                      final realBalance =
-                          sms?.balanceRial ??
+                      final manual = latestManual[bank.id];
+                      BankObservation? real;
+                      if (sms != null && manual != null) {
+                        real = sms.at.isAfter(manual.at) ? sms : manual;
+                      } else {
+                        real = sms ?? manual;
+                      }
+                      final at = real?.at ?? DateTime.now();
+                      final realBalance = real?.balanceRial ??
                           balanceAt(bank, entries, years, at);
                       final calculated =
                           balanceAt(bank, entries, years, at);
                       final theme = Theme.of(context);
-                      final smsColor = theme.colorScheme.tertiaryContainer;
-                      final smsForeground =
-                          theme.colorScheme.onTertiaryContainer;
+                      final matches = real != null &&
+                          realBalance == calculated;
+                      final smsSource = real?.source == 'sms' ||
+                          real?.id.startsWith('sms:') == true;
+                      final cardColor = matches
+                          ? theme.colorScheme.primaryContainer
+                          : smsSource
+                              ? theme.colorScheme.tertiaryContainer
+                              : theme.colorScheme.surface;
+                      final cardForeground = matches
+                          ? theme.colorScheme.onPrimaryContainer
+                          : smsSource
+                              ? theme.colorScheme.onTertiaryContainer
+                              : theme.colorScheme.onSurface;
                       return Card(
-                          color: sms == null
-                              ? theme.colorScheme.surface
-                              : smsColor,
+                          color: cardColor,
                           child: Padding(
                               padding: const EdgeInsets.all(12),
                               child: Column(
@@ -227,33 +269,36 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 8, vertical: 4),
                                           decoration: BoxDecoration(
-                                              color: sms == null
+                                              color: real == null
                                                   ? theme.colorScheme
                                                       .surfaceContainerHighest
-                                                  : smsForeground
-                                                      .withAlpha(20),
+                                                  : cardForeground.withAlpha(20),
                                               borderRadius:
                                                   BorderRadius.circular(20)),
                                           child: Text(
-                                              sms == null
+                                              matches
+                                                  ? 'تطبیق کامل'
+                                                  : smsSource
+                                                      ? 'استخراج‌شده از پیامک'
+                                                      : real == null
                                                   ? 'مانده برنامه'
-                                                  : 'استخراج‌شده از پیامک',
+                                                  : 'مانده واقعی دستی',
                                               style: theme.textTheme.labelSmall
                                                   ?.copyWith(
-                                                      color: sms == null
-                                                          ? theme.colorScheme
-                                                              .onSurfaceVariant
-                                                          : smsForeground))),
+                                                      color: real == null
+                                                  ? theme.colorScheme
+                                                      .onSurfaceVariant
+                                                  : cardForeground))),
                                     ]),
                                     const SizedBox(height: 8),
                                     Text(
-                                        sms == null
-                                            ? 'مانده واقعی برنامه: ${formatToman(realBalance)} تومان'
+                                        real == null
+                                            ? 'مانده واقعی: هنوز استعلام نشده'
                                             : 'مانده واقعی: ${formatToman(realBalance)} تومان',
                                         style: theme.textTheme.titleSmall),
-                                    if (sms != null)
+                                    if (real != null)
                                       Text(
-                                          '${formatJalali(sms.at)} · ${sms.at.hour.toString().padLeft(2, '0')}:${sms.at.minute.toString().padLeft(2, '0')}'),
+                                          '${formatJalali(real.at)} · ${real.at.hour.toString().padLeft(2, '0')}:${real.at.minute.toString().padLeft(2, '0')}'),
                                     Text(
                                         'مانده برنامه در همان زمان: ${formatToman(calculated)} تومان'),
                                     if (sms != null)
@@ -261,6 +306,9 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                                           onPressed: () => useSms(sms, bank),
                                           child:
                                               const Text('ثبت و تطبیق مانده')),
+                                    TextButton(
+                                        onPressed: () => enterRealBalance(bank),
+                                        child: const Text('وارد کردن مانده واقعی')),
                                   ])));
                     }),
                 ]));
@@ -268,13 +316,15 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
 
 class ObservationDialog extends StatefulWidget {
   final List<FinanceAccount> banks;
-  const ObservationDialog({super.key, required this.banks});
+  final String initialBankId;
+  const ObservationDialog(
+      {super.key, required this.banks, required this.initialBankId});
   @override
   State<ObservationDialog> createState() => _ObservationDialogState();
 }
 
 class _ObservationDialogState extends State<ObservationDialog> {
-  late String bank = widget.banks.first.id;
+  late String bank = widget.initialBankId;
   final amount = TextEditingController();
   DateTime at = DateTime.now();
   String? error;

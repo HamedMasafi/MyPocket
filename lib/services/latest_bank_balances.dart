@@ -4,6 +4,24 @@ import 'bank_catalog.dart';
 import 'bank_inbox.dart';
 import 'sms_patterns.dart';
 
+Map<String, BankObservation> latestManualBankBalances(
+    List<FinanceAccount> accounts, List<BankObservation> saved) {
+  final bankIds =
+      accounts.where((a) => a.parentId == 'bank').map((a) => a.id).toSet();
+  final result = <String, BankObservation>{};
+  for (final observation in saved) {
+    if (observation.source != 'manual' ||
+        !bankIds.contains(observation.accountId)) {
+      continue;
+    }
+    final previous = result[observation.accountId];
+    if (previous == null || observation.at.isAfter(previous.at)) {
+      result[observation.accountId] = observation;
+    }
+  }
+  return result;
+}
+
 Map<String, BankObservation> latestBankBalances(List<FinanceAccount> accounts,
     List<BankBalanceMessage> messages, List<BankObservation> saved) {
   final banks = accounts.where((a) => a.parentId == 'bank').toList();
