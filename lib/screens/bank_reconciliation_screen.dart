@@ -28,7 +28,6 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
   List<FinanceAccount> accounts = [];
   List<Entry> entries = [];
   List<FiscalYear> years = [];
-  List<BankObservation> observations = [];
   Map<String, BankObservation> latestSms = {};
   bool loading = true;
   String? error;
@@ -59,7 +58,6 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
           accounts = a;
           entries = e;
           years = y;
-          observations = o;
           latestSms = latest;
           loading = false;
           error = smsError;
@@ -191,79 +189,80 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                   if (error != null) Text(error!),
                   const SizedBox(height: 12),
                   const PocketSectionTitle(
-                      title: 'آخرین مانده از پیامک', icon: Icons.sms_rounded),
+                      title: 'مانده‌های بانک‌ها', icon: Icons.account_balance_rounded),
                   if (BankInbox.supported)
                     TextButton.icon(
                         onPressed: readSms,
                         icon: const Icon(Icons.sms_rounded),
                         label: const Text('رفتن به صفحه پردازش پیامک‌ها')),
-                  if (latestSms.isEmpty)
-                    const Text('مانده پیامکی قابل انتساب به حساب‌ها پیدا نشد.'),
                   for (final bank
                       in accounts.where((a) => a.parentId == 'bank'))
-                    if (latestSms[bank.id] case final observation?)
-                      Card(
+                    Builder(builder: (context) {
+                      final sms = latestSms[bank.id];
+                      final at = sms?.at ?? DateTime.now();
+                      final realBalance =
+                          sms?.balanceRial ??
+                          balanceAt(bank, entries, years, at);
+                      final calculated =
+                          balanceAt(bank, entries, years, at);
+                      final theme = Theme.of(context);
+                      final smsColor = theme.colorScheme.tertiaryContainer;
+                      final smsForeground =
+                          theme.colorScheme.onTertiaryContainer;
+                      return Card(
+                          color: sms == null
+                              ? theme.colorScheme.surface
+                              : smsColor,
                           child: Padding(
                               padding: const EdgeInsets.all(12),
                               child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(bank.name,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium),
+                                    Row(children: [
+                                      Expanded(
+                                          child: Text(bank.name,
+                                              style: theme
+                                                  .textTheme.titleMedium)),
+                                      Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                              color: sms == null
+                                                  ? theme.colorScheme
+                                                      .surfaceContainerHighest
+                                                  : smsForeground
+                                                      .withAlpha(20),
+                                              borderRadius:
+                                                  BorderRadius.circular(20)),
+                                          child: Text(
+                                              sms == null
+                                                  ? 'مانده برنامه'
+                                                  : 'استخراج‌شده از پیامک',
+                                              style: theme.textTheme.labelSmall
+                                                  ?.copyWith(
+                                                      color: sms == null
+                                                          ? theme.colorScheme
+                                                              .onSurfaceVariant
+                                                          : smsForeground))),
+                                    ]),
+                                    const SizedBox(height: 8),
                                     Text(
-                                        'مانده واقعی: ${formatToman(observation.balanceRial)} تومان'),
-                                    Text(
-                                        '${formatJalali(observation.at)} · ${observation.at.hour.toString().padLeft(2, '0')}:${observation.at.minute.toString().padLeft(2, '0')}'),
-                                    Text(
-                                        'مانده برنامه در همان زمان: ${formatToman(balanceAt(bank, entries, years, observation.at))} تومان'),
-                                    TextButton(
-                                        onPressed: () =>
-                                            useSms(observation, bank),
-                                        child: const Text('ثبت و تطبیق مانده')),
-                                  ]))),
-                  const SizedBox(height: 12),
-                  const PocketSectionTitle(
-                      title: 'مانده‌های ثبت‌شده', icon: Icons.history_rounded),
-                  if (observations.isEmpty)
-                    const Text('هنوز مانده واقعی ثبت نشده است.'),
-                  for (final o in observations)
-                    if (accounts.any((a) => a.id == o.accountId))
-                      Builder(builder: (context) {
-                        final bank =
-                            accounts.firstWhere((a) => a.id == o.accountId);
-                        final calculated =
-                            balanceAt(bank, entries, years, o.at);
-                        final diff = o.balanceRial - calculated;
-                        return Card(
-                            child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
+                                        sms == null
+                                            ? 'مانده واقعی برنامه: ${formatToman(realBalance)} تومان'
+                                            : 'مانده واقعی: ${formatToman(realBalance)} تومان',
+                                        style: theme.textTheme.titleSmall),
+                                    if (sms != null)
                                       Text(
-                                          '${bank.name} · ${formatJalali(o.at)} ${o.at.hour.toString().padLeft(2, '0')}:${o.at.minute.toString().padLeft(2, '0')}'),
-                                      Text(
-                                          'واقعی: ${formatToman(o.balanceRial)} تومان'),
-                                      if (o.source.startsWith('merged:'))
-                                        const Text(
-                                            'مانده تاریخی بایگانی‌شده پس از ترکیب')
-                                      else ...[
-                                        Text(
-                                            'برنامه: ${formatToman(calculated)} تومان'),
-                                        Text(
-                                            'اختلاف: ${formatToman(diff)} تومان'),
-                                        if (diff != 0)
-                                          TextButton(
-                                              onPressed: () =>
-                                                  reconcile(o, bank),
-                                              child:
-                                                  const Text('ثبت سند اصلاحی')),
-                                      ],
-                                    ])));
-                      }),
+                                          '${formatJalali(sms.at)} · ${sms.at.hour.toString().padLeft(2, '0')}:${sms.at.minute.toString().padLeft(2, '0')}'),
+                                    Text(
+                                        'مانده برنامه در همان زمان: ${formatToman(calculated)} تومان'),
+                                    if (sms != null)
+                                      TextButton(
+                                          onPressed: () => useSms(sms, bank),
+                                          child:
+                                              const Text('ثبت و تطبیق مانده')),
+                                  ])));
+                    }),
                 ]));
 }
 

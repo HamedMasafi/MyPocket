@@ -19,9 +19,9 @@ class BankBalanceMessage {
   final String id, bankId;
   final DateTime at;
   final int balanceRial;
-  final String? card;
+  final String? card, accountNumber;
   const BankBalanceMessage(this.id, this.bankId, this.at, this.balanceRial,
-      {this.card});
+      {this.card, this.accountNumber});
 }
 
 FinanceAccount? matchBankAccountNumber(
@@ -132,7 +132,8 @@ class BankInbox {
       if (balance == null) continue;
       result.add(BankBalanceMessage(message.id, balance.$1,
           match?.transactionDate ?? received, balance.$2,
-          card: match?.card));
+          card: match?.card,
+          accountNumber: match?.accountNumber));
     }
     return result;
   }
