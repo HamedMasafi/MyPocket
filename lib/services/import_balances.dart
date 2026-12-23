@@ -35,7 +35,9 @@ FiscalYear? proposeCurrentYear(
       !today.isAfter(FiscalYear.day(y.end)))) return null;
   final j = Jalali.fromDateTime(today);
   var start = Jalali(j.year, 1, 1).toDateTime();
-  var end = Jalali(j.year, 12, Jalali(j.year, 12, 1).monthLength).toDateTime();
+  final lastDay =
+      Jalali(j.year, 12, Jalali(j.year, 12, 1).monthLength).toDateTime();
+  var end = DateTime(lastDay.year, lastDay.month, lastDay.day, 23, 59, 59);
   for (final y in years) {
     final yStart = FiscalYear.day(y.start), yEnd = FiscalYear.day(y.end);
     if (yEnd.isBefore(today)) {
@@ -43,7 +45,10 @@ FiscalYear? proposeCurrentYear(
       if (next.isAfter(start)) start = next;
     } else if (yStart.isAfter(today)) {
       final previous = DateTime(yStart.year, yStart.month, yStart.day - 1);
-      if (previous.isBefore(end)) end = previous;
+      if (previous.isBefore(end)) {
+        end = DateTime(
+            previous.year, previous.month, previous.day, 23, 59, 59);
+      }
     }
   }
   return FiscalYear(

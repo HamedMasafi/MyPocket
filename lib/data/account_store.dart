@@ -11,10 +11,14 @@ class AccountStore {
     final prefs = await SharedPreferences.getInstance();
     final tree = prefs.getString(treeKey);
     if (tree == null) return loadDefaultAccounts();
-    return (jsonDecode(tree) as List)
+    final accounts = (jsonDecode(tree) as List)
         .map((item) =>
             FinanceAccount.fromJson(Map<String, dynamic>.from(item as Map)))
         .toList();
+    if (!accounts.any((account) => account.id == 'asset')) {
+      accounts.add(accountRoots.firstWhere((account) => account.id == 'asset'));
+    }
+    return accounts;
   }
 
   Future<void> save(List<FinanceAccount> accounts) async {

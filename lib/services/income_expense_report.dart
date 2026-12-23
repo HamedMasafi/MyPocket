@@ -1,5 +1,4 @@
 import '../models/entry.dart';
-import '../models/fiscal_year.dart';
 
 class IncomeExpenseReport {
   final Map<String, int> income, expense;
@@ -11,10 +10,8 @@ class IncomeExpenseReport {
   factory IncomeExpenseReport.forRange(
       Iterable<Entry> entries, DateTime start, DateTime end) {
     final income = <String, int>{}, expense = <String, int>{};
-    final first = FiscalYear.day(start), last = FiscalYear.day(end);
     for (final entry in entries) {
-      final day = FiscalYear.day(entry.date);
-      if (day.isBefore(first) || day.isAfter(last)) continue;
+      if (entry.date.isBefore(start) || entry.date.isAfter(end)) continue;
       if (entry.kind == EntryKind.transfer) continue;
       final group = entry.kind == EntryKind.income ? income : expense;
       final name =

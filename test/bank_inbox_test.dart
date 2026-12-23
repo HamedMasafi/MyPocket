@@ -69,14 +69,23 @@ void main() {
           id: 'mellat-1',
           parentId: 'bank',
           name: 'ملت اول',
+          bankName: 'ملت',
           accountNumber: '12345678'),
       FinanceAccount(
           id: 'mellat-2',
           parentId: 'bank',
           name: 'ملت دوم',
+          bankName: 'ملت',
           accountNumber: '87654321'),
     ];
     expect(matchBankAccountNumber(match.accountNumber, accounts)?.id,
+        'mellat-1');
+    expect(
+        matchBankAccountNumber(match.accountNumber, accounts, bankId: 'blu'),
+        isNull);
+    expect(
+        matchBankAccountNumber(match.accountNumber, accounts, bankId: 'mellat')
+            ?.id,
         'mellat-1');
   });
 

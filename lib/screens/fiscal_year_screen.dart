@@ -134,8 +134,11 @@ class _FiscalYearDialogState extends State<FiscalYearDialog> {
   void initState() {
     super.initState();
     final j = Jalali.fromDateTime(DateTime.now());
-    start = Jalali(j.year, 1, 1).toDateTime();
-    end = Jalali(j.year, 12, Jalali(j.year, 12, 1).monthLength).toDateTime();
+    final first = Jalali(j.year, 1, 1).toDateTime();
+    final last =
+        Jalali(j.year, 12, Jalali(j.year, 12, 1).monthLength).toDateTime();
+    start = DateTime(first.year, first.month, first.day);
+    end = DateTime(last.year, last.month, last.day, 23, 59, 59);
     name.text = j.year.toString();
   }
 
@@ -152,9 +155,9 @@ class _FiscalYearDialogState extends State<FiscalYearDialog> {
     if (d != null && mounted)
       setState(() {
         if (first) {
-          start = d;
+          start = DateTime(d.year, d.month, d.day);
         } else {
-          end = d;
+          end = DateTime(d.year, d.month, d.day, 23, 59, 59);
         }
       });
   }

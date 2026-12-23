@@ -25,11 +25,18 @@ class BankBalanceMessage {
 }
 
 FinanceAccount? matchBankAccountNumber(
-    String? smsNumber, List<FinanceAccount> accounts) {
+    String? smsNumber, List<FinanceAccount> accounts,
+    {String? bankId}) {
   final number = normalizeSmsDigits(smsNumber ?? '')
       .replaceAll(RegExp(r'[^0-9]'), '');
   if (number.length < 4) return null;
-  final bankAccounts = accounts.where((a) => a.parentId == 'bank');
+  final bankAccounts = accounts.where((account) {
+    if (account.parentId != 'bank' || bankId == null) {
+      return account.parentId == 'bank';
+    }
+    final accountBankId = bankIdForSms(account.bankName ?? account.name);
+    return accountBankId == null || accountBankId == bankId;
+  });
   String digits(String? value) =>
       normalizeSmsDigits(value ?? '').replaceAll(RegExp(r'[^0-9]'), '');
 
@@ -62,7 +69,7 @@ class BankInbox {
     _patterns ??= await SmsPatterns.load();
     final messages = await SmsStore().load(
       start: start,
-      end: end == null ? null : DateTime(end.year, end.month, end.day + 1),
+      end: end == null ? null : end.add(const Duration(seconds: 1)),
     );
     return classify([
       for (final message in messages)
@@ -86,7 +93,7 @@ class BankInbox {
               ? DateTime.now()
                   .add(const Duration(days: 1))
                   .millisecondsSinceEpoch
-              : DateTime(end.year, end.month, end.day + 1)
+              : end.add(const Duration(seconds: 1))
                   .millisecondsSinceEpoch,
         }) ??
         [];

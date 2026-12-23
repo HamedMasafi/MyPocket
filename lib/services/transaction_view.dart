@@ -51,9 +51,8 @@ class TransactionFilters {
       maxRial != null;
 
   bool matches(Entry e) {
-    final day = FiscalYear.day(e.date);
-    return (start == null || !day.isBefore(FiscalYear.day(start!))) &&
-        (end == null || !day.isAfter(FiscalYear.day(end!))) &&
+    return (start == null || !e.date.isBefore(start!)) &&
+        (end == null || !e.date.isAfter(end!)) &&
         (source == null || e.sourceAccountId == source) &&
         (destination == null || e.destinationAccountId == destination) &&
         (member == null || e.memberIds.contains(member)) &&

@@ -67,9 +67,6 @@ class DashboardView extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PocketSectionTitle(
-                title: 'جزئیات هزینه‌ها', icon: Icons.donut_large_rounded),
-            const SizedBox(height: 12),
             Wrap(spacing: 8, children: [
               periodButton(true, 'این هفته'),
               periodButton(false, 'این ماه'),
@@ -129,9 +126,6 @@ class DashboardView extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PocketSectionTitle(
-                title: 'حساب‌های بانکی', icon: Icons.account_balance_rounded),
-            const SizedBox(height: 12),
             if (banks.isEmpty)
               Text('هنوز حساب بانکی تعریف نشده است.',
                   style: theme.textTheme.bodyMedium
@@ -180,9 +174,6 @@ class DashboardView extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PocketSectionTitle(
-                title: 'پیامک‌های بانکی', icon: Icons.sms_rounded),
-            const SizedBox(height: 12),
             if (smsSupported)
               Row(children: [
                 metric('کل پردازش‌نشده', pendingSms),
@@ -297,19 +288,40 @@ class _MonthOverview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget metric(String label, String value, IconData icon, Color accent) =>
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 19, color: accent),
+        Row(children: [
+          Icon(icon, size: 18, color: accent),
+          const SizedBox(width: 6),
+          Text(label,
+              style: const TextStyle(color: Color(0xffe3dffb), fontSize: 13)),
+          const SizedBox(width: 8),
+          Expanded(
+              child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Text(value,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700)))),
+        ]);
+    Widget compactMetric(
+            String label, String value, IconData icon, Color accent) =>
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(icon, size: 18, color: accent),
             const SizedBox(width: 6),
             Text(label,
                 style: const TextStyle(color: Color(0xffe3dffb), fontSize: 13)),
           ]),
-          const SizedBox(height: 6),
-          Text(value,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(value,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700))),
         ]);
 
     final overview = ClipRRect(
@@ -349,36 +361,42 @@ class _MonthOverview extends StatelessWidget {
                                   fontSize: 19,
                                   fontWeight: FontWeight.w700))),
                     ]),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
                     LayoutBuilder(builder: (context, constraints) {
                       final a = metric('درآمد', income,
                           Icons.south_west_rounded, PocketTheme.mint);
                       final b = metric('هزینه', expense,
                           Icons.north_east_rounded, const Color(0xffffb1b8));
-                      if (constraints.maxWidth < 360) {
-                        return Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              a,
-                              const SizedBox(height: 14),
-                              b,
+                      final gauge = _IncomeExpenseGauge(
+                          income: incomeRial, expense: expenseRial);
+                      final stats = constraints.maxWidth < 440
+                          ? Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                compactMetric('درآمد', income,
+                                    Icons.south_west_rounded, PocketTheme.mint),
+                                const SizedBox(height: 14),
+                                compactMetric('هزینه', expense,
+                                    Icons.north_east_rounded,
+                                    const Color(0xffffb1b8)),
+                              ])
+                          : Row(children: [
+                              Expanded(child: a),
+                              Container(
+                                  width: 1,
+                                  height: 48,
+                                  color: Colors.white.withAlpha(60)),
+                              const SizedBox(width: 16),
+                              Expanded(child: b),
                             ]);
-                      }
                       return Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Expanded(child: a),
-                            Container(
-                                width: 1,
-                                height: 48,
-                                color: Colors.white.withAlpha(60)),
-                            const SizedBox(width: 20),
-                            Expanded(child: b),
+                            Expanded(child: stats),
+                            const SizedBox(width: 12),
+                            gauge,
                           ]);
                     }),
-                    const SizedBox(height: 18),
-                    _IncomeExpenseGauge(
-                        income: incomeRial, expense: expenseRial),
                   ]),
             ),
           ),
@@ -420,28 +438,23 @@ class _IncomeExpenseGauge extends StatelessWidget {
         ? persianDigits((income / expense).toStringAsFixed(2))
             .replaceAll('.', '٫')
         : null;
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const Text('نسبت درآمد به هزینه',
-          textAlign: TextAlign.center, style: TextStyle(color: Colors.white)),
-      Center(
-          child: SizedBox(
-              width: 220,
-              height: 104,
-              child: CustomPaint(painter: _GaugePainter(share)))),
-      Text(
-          total <= 0
-              ? 'بدون گردش'
-              : ratio == null
-                  ? 'بدون هزینه'
-                  : '$ratio برابر',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-              color: Colors.white, fontWeight: FontWeight.w700)),
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [
-        Text('درآمد', style: TextStyle(color: Color(0xff83e6ba))),
-        Text('هزینه', style: TextStyle(color: Color(0xffffb1b8))),
-      ]),
-    ]);
+    return SizedBox(
+        width: 112,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          SizedBox(
+              width: 100,
+              height: 100,
+              child: CustomPaint(painter: _GaugePainter(share))),
+          Text(
+              total <= 0
+                  ? 'بدون گردش'
+                  : ratio == null
+                      ? 'بدون هزینه'
+                      : '$ratio برابر',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w700)),
+        ]));
   }
 }
 
@@ -450,8 +463,8 @@ class _GaugePainter extends CustomPainter {
   const _GaugePainter(this.share);
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height - 12);
-    final radius = math.min(size.width / 2 - 12, size.height - 22);
+    final center = Offset(12, size.height / 2);
+    final radius = math.min(size.width - 22, size.height / 2 - 12);
     final rect = Rect.fromCircle(center: center, radius: radius);
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -460,11 +473,12 @@ class _GaugePainter extends CustomPainter {
     const colors = [Color(0xffef6876), Color(0xffffb454), Color(0xff52ce98)];
     for (var i = 0; i < 3; i++) {
       paint.color = share == null ? const Color(0xff777591) : colors[i];
-      canvas.drawArc(rect, math.pi + i * math.pi / 3 + .03, math.pi / 3 - .06,
+      canvas.drawArc(rect, -math.pi / 2 + i * math.pi / 3 + .03,
+          math.pi / 3 - .06,
           false, paint);
     }
     if (share != null) {
-      final angle = math.pi + share! * math.pi;
+      final angle = -math.pi / 2 + share! * math.pi;
       final tip =
           center + Offset(math.cos(angle), math.sin(angle)) * (radius - 12);
       canvas.drawLine(
@@ -521,6 +535,16 @@ class _HomePanel extends StatelessWidget {
                       ? MainAxisAlignment.center
                       : MainAxisAlignment.start,
                   children: [
+                    Icon(
+                      switch (id) {
+                        'sms' => Icons.sms_rounded,
+                        'expenses' => Icons.donut_large_rounded,
+                        'banks' => Icons.account_balance_rounded,
+                        _ => Icons.dashboard_rounded,
+                      },
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
                     if (collapsed)
                       Flexible(
                           child: Text(HomeLayout.labels[id]!,
