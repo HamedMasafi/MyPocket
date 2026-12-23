@@ -51,7 +51,7 @@ void main() {
       await tester.tap(find.text(key));
       await tester.pump();
     }
-    await tester.tap(find.text('استفاده از مبلغ'));
+    await tester.tap(find.text('تائید'));
     await tester.pumpAndSettle();
     expect(result, 42);
   });
