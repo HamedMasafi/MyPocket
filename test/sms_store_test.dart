@@ -39,4 +39,15 @@ void main() {
     expect(messages.single.rial, 2000);
     expect(calls, isEmpty);
   });
+
+  test('deleted messages stay deleted when the inbox is imported again',
+      () async {
+    final received = DateTime(2026, 1, 1, 12);
+    final sms = StoredSms('android-sms:2:1', 'bank', 'text', received);
+    await SmsStore().save([sms]);
+    await SmsStore().delete(sms.id);
+    await SmsStore().save([sms]);
+
+    expect(await SmsStore().load(), isEmpty);
+  });
 }

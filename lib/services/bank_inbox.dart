@@ -146,7 +146,8 @@ class BankInbox {
       final row = Map<String, dynamic>.from(raw as Map);
       final received = DateTime.fromMillisecondsSinceEpoch(row['date'] as int);
       final rowId = row['id'] as String;
-      final id = rowId.startsWith('android-sms:')
+      final id = rowId.startsWith('android-sms:') ||
+              rowId.startsWith('parmis-sms:')
           ? rowId
           : 'android-sms:$rowId:${row['date']}';
       if (processed.contains(id)) continue;

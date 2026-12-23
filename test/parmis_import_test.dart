@@ -6,6 +6,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:mypocket/services/parmis_import.dart';
 import 'package:mypocket/services/sms_patterns.dart';
 import 'package:mypocket/models/entry.dart';
+import 'package:shamsi_date/shamsi_date.dart';
 
 void main() {
   test('Parmis fixture maps accounts, dates, members and exact rials', () {
@@ -23,6 +24,8 @@ void main() {
         'CREATE TABLE Tag (TagId INTEGER, Name TEXT, TagTypeId INTEGER)');
     db.execute('CREATE TABLE TagActivity (TagId INTEGER, ActivityId INTEGER)');
     db.execute(
+        'CREATE TABLE smsTable (SMSID INTEGER, BankName TEXT, Content TEXT, Date TEXT)');
+    db.execute(
         "INSERT INTO accounts VALUES (1,0,'هزینه',1,0),(2,0,'درآمد',0,1),(3,0,'صندوق',1,1),(4,0,'بانک',1,1),(10,1,'غذا',1,0),(11,4,'حساب',1,1)");
     db.execute("INSERT INTO Bank VALUES (1,'بانک نمونه')");
     db.execute("INSERT INTO BankAccounts VALUES (11,'001','0000',1)");
@@ -30,6 +33,8 @@ void main() {
         "INSERT INTO Activity VALUES (1,'1405/08/11','07:13',2000001,1,4,10,11,10,11,'نمونه'),(2,'1405/08/11','09:00',1000,4,4,11,4,11,4,'')");
     db.execute("INSERT INTO Tag VALUES (1,'عضو',1)");
     db.execute('INSERT INTO TagActivity VALUES (1,1)');
+    db.execute(
+        "INSERT INTO smsTable VALUES (7,'بانک نمونه','واریز ۱۰۰۰ ریال','1405/08/11 07:13')");
     db.close();
     try {
       final plan = ParmisImporter().inspect(path, ParmisUnit.rial);
@@ -42,6 +47,12 @@ void main() {
       expect(
           plan.accounts.firstWhere((a) => a.id == 'parmis-account-11').bankName,
           'بانک نمونه');
+      expect(plan.smsCount, 1);
+      expect(plan.smsMessages.single.id, startsWith('parmis-sms:7:'));
+      expect(plan.smsMessages.single.sender, 'بانک نمونه');
+      expect(plan.smsMessages.single.body, 'واریز ۱۰۰۰ ریال');
+      expect(plan.smsMessages.single.received,
+          Jalali(1405, 8, 11, 7, 13).toDateTime());
     } finally {
       dir.deleteSync(recursive: true);
     }

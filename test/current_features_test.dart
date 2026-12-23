@@ -7,6 +7,7 @@ import 'package:mypocket/data/account_store.dart';
 import 'package:mypocket/data/entry_store.dart';
 import 'package:mypocket/data/family_store.dart';
 import 'package:mypocket/data/fiscal_store.dart';
+import 'package:mypocket/data/sms_store.dart';
 import 'package:mypocket/models/finance_account.dart';
 import 'package:mypocket/models/entry.dart';
 import 'package:mypocket/models/fiscal_year.dart';
@@ -23,8 +24,12 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     BankObservationStore.testPath = ':memory:';
+    SmsStore.testPath = ':memory:';
   });
-  tearDown(BankObservationStore.closeForTests);
+  tearDown(() async {
+    await BankObservationStore.closeForTests();
+    await SmsStore.closeForTests();
+  });
 
   test('Parmis import replaces every collection', () async {
     await FamilyStore().save([const FamilyMember(id: 'old', name: 'قدیمی')]);
@@ -41,11 +46,16 @@ void main() {
       FiscalYear(
           id: 'old', name: 'قدیمی', start: DateTime(2026), end: DateTime(2027))
     ]);
-    await ParmisImporter().apply(const ParmisPlan(accountRoots, [], [], [], 0));
+    await ParmisImporter().apply(ParmisPlan(accountRoots, [], [], [], 0,
+        smsMessages: [
+          StoredSms('parmis-sms:1:1', 'bank', 'text', DateTime(2026))
+        ],
+        hasSmsTable: true));
     expect(await FamilyStore().load(), isEmpty);
     expect(await EntryStore().load(), isEmpty);
     expect(await FiscalStore().load(), isEmpty);
     expect((await AccountStore().load()).length, accountRoots.length);
+    expect((await SmsStore().load()).single.body, 'text');
   });
   test('existing account trees gain the asset root', () async {
     SharedPreferences.setMockInitialValues({

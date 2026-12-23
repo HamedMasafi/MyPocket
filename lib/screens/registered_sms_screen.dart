@@ -1,0 +1,95 @@
+import 'package:flutter/material.dart';
+import '../data/entry_store.dart';
+import '../data/sms_store.dart';
+import '../models/entry.dart';
+import '../services/persian_calendar.dart';
+import '../services/pocket_theme.dart';
+
+class RegisteredSmsScreen extends StatefulWidget {
+  const RegisteredSmsScreen({super.key});
+
+  @override
+  State<RegisteredSmsScreen> createState() => _RegisteredSmsScreenState();
+}
+
+class _RegisteredSmsScreenState extends State<RegisteredSmsScreen> {
+  List<(StoredSms, Entry)> messages = [];
+  bool loading = true;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final entries = await EntryStore().load();
+      final registered = {
+        for (final entry in entries)
+          if (entry.smsId != null) entry.smsId!: entry
+      };
+      final stored = await SmsStore().load();
+      if (mounted) {
+        setState(() {
+          messages = [
+            for (final sms in stored)
+              if (registered[sms.id] case final entry?)
+                (sms, entry)
+          ];
+          loading = false;
+          error = null;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          error = 'خواندن پیامک‌های ثبت‌شده ناموفق بود.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('پیامک‌های ثبت‌شده')),
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? Center(child: TextButton(onPressed: load, child: Text(error!)))
+                : messages.isEmpty
+                    ? const Center(child: Text('پیامک ثبت‌شده‌ای وجود ندارد.'))
+                    : ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          const PocketPageBanner(
+                            title: 'پیامک‌های ثبت‌شده',
+                            subtitle:
+                                'پیامک‌هایی که به تراکنش تبدیل شده‌اند در این فهرست هستند.',
+                            icon: Icons.sms_rounded,
+                          ),
+                          for (final (sms, entry) in messages)
+                            Card(
+                              child: ListTile(
+                                leading: Icon(entry.kind == EntryKind.income
+                                    ? Icons.south_west_rounded
+                                    : Icons.north_east_rounded),
+                                title: Text(
+                                    '${entry.amountInRial ~/ 10} تومان · ${formatJalali(entry.date)}'),
+                                subtitle: Text(
+                                  [
+                                    if (sms.sender.isNotEmpty) sms.sender,
+                                    sms.body,
+                                  ].join('\n'),
+                                  maxLines: 5,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                isThreeLine: true,
+                              ),
+                            ),
+                        ],
+                      ),
+      );
+}
