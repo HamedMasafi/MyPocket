@@ -40,19 +40,22 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
   }
 
   Future<void> identify() async {
-    var from = DateTime.now();
-    var until = DateTime.now();
+    final now = DateTime.now();
+    var from = DateTime(now.year, now.month, now.day);
+    var until = DateTime(now.year, now.month, now.day, 23, 59, 59);
     void preset(int period) {
       final now = DateTime.now();
-      until = now;
+      until = DateTime(now.year, now.month, now.day, 23, 59, 59);
       if (period == 30) {
         final j = Jalali.fromDateTime(now);
         final y = j.month == 1 ? j.year - 1 : j.year;
         final m = j.month == 1 ? 12 : j.month - 1;
         final last = Jalali(y, m, 1).monthLength;
-        from = Jalali(y, m, j.day > last ? last : j.day).toDateTime();
+        final date = Jalali(y, m, j.day > last ? last : j.day).toDateTime();
+        from = DateTime(date.year, date.month, date.day);
       } else {
-        from = now.subtract(Duration(days: period - 1));
+        final date = now.subtract(Duration(days: period - 1));
+        from = DateTime(date.year, date.month, date.day);
       }
     }
 
@@ -88,7 +91,9 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                                 if (first) {
                                   from = d;
                                 } else {
-                                  until = d;
+                                  until = DateTime(
+                                      d.year, d.month, d.day, d.hour,
+                                      d.minute, 59);
                                 }
                               });
                           }),
@@ -110,8 +115,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
   }
 
   Future<void> search({bool importDevice = true}) async {
-    if (DateTime(start.year, start.month, start.day)
-        .isAfter(DateTime(end.year, end.month, end.day))) {
+    if (start.isAfter(end)) {
       setState(() => error = 'تاریخ شروع باید پیش از پایان باشد.');
       return;
     }
@@ -122,7 +126,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
     try {
       if (importDevice &&
           !await inbox.importFromDevice(
-              start: DateTime(start.year, start.month, start.day),
+              start: start,
               end: end,
               requestPermission: true)) {
         if (mounted)
@@ -132,7 +136,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
       }
       final entries = await EntryStore().load();
       final found = await inbox.pending(entries,
-          start: DateTime(start.year, start.month, start.day), end: end);
+          start: start, end: end);
       // Save observed balances when the bank account is unambiguous.
       final accounts = await AccountStore().load();
       final observations = await BankObservationStore().load();
@@ -147,7 +151,8 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                 bankIdForSms(a.bankName ?? a.name) == message.match.bankId)
             .toList();
         final account = matchBankAccountNumber(
-                message.match.accountNumber, accounts) ??
+                message.match.accountNumber, accounts,
+                bankId: message.match.bankId) ??
             (banks.length == 1 ? banks.first : null);
         if (account != null) {
           additions.add(BankObservation(
@@ -182,7 +187,8 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
         .toList();
     if (!mounted) return;
     FinanceAccount? bank =
-        matchBankAccountNumber(message.match.accountNumber, accounts);
+        matchBankAccountNumber(message.match.accountNumber, accounts,
+            bankId: message.match.bankId);
     if (bank == null) {
       var choices = matching.isEmpty ? banks : matching;
       final card = message.match.card;

@@ -75,7 +75,7 @@ void main() {
     expect(groups.first.entries.map((e) => e.id), ['t', 'p']);
     final filter = TransactionFilters(
         start: DateTime(2026, 12, 21),
-        end: DateTime(2026, 12, 21),
+        end: DateTime(2026, 12, 21, 23, 59, 59),
         source: 'a',
         destination: 'food',
         member: 'm',
@@ -83,6 +83,10 @@ void main() {
         maxRial: 1000);
     expect(filter.matches(payment), isTrue);
     expect(filter.matches(transfer), isFalse);
+    expect(
+        TransactionFilters(start: DateTime(2026, 12, 21, 10, 1))
+            .matches(payment),
+        isFalse);
     expect(filter.without('destination').destination, isNull);
     expect(displayToman(123456), '۱۲٬۳۴۵٫۶');
   });

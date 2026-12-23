@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/finance_account.dart';
 import '../models/family_member.dart';
-import '../models/fiscal_year.dart';
 import '../services/money_input.dart';
 import '../services/persian_calendar.dart';
 import '../services/transaction_view.dart';
@@ -43,16 +42,21 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
   }
 
   Future<void> pickDate(bool first) async {
+    final now = DateTime.now();
+    final defaultDate = first
+        ? DateTime(now.year, now.month, now.day)
+        : DateTime(now.year, now.month, now.day, 23, 59, 59);
     final date = await showDialog<DateTime>(
         context: context,
         builder: (_) =>
-            JalaliTumbler(initial: (first ? start : end) ?? DateTime.now()));
+            JalaliTumbler(initial: (first ? start : end) ?? defaultDate));
     if (date != null && mounted)
       setState(() {
         if (first) {
-          start = FiscalYear.day(date);
+          start = date;
         } else {
-          end = FiscalYear.day(date);
+          end = DateTime(
+              date.year, date.month, date.day, date.hour, date.minute, 59);
         }
       });
   }

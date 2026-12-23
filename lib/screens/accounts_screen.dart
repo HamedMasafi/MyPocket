@@ -230,6 +230,7 @@ class _AccountDialogState extends State<AccountDialog> {
   late final TextEditingController name,
       balance,
       bankName,
+      branch,
       accountNumber,
       iban,
       cardNumber,
@@ -252,6 +253,7 @@ class _AccountDialogState extends State<AccountDialog> {
     name = field(a?.name);
     balance = field((a?.openingBalance ?? 0).toString());
     bankName = field(a?.bankName);
+    branch = field(a?.branch);
     bankKey = bankLogoKey(a?.bankName);
     accountNumber = field(a?.accountNumber);
     iban = field(a?.iban);
@@ -272,6 +274,7 @@ class _AccountDialogState extends State<AccountDialog> {
       name,
       balance,
       bankName,
+      branch,
       accountNumber,
       iban,
       cardNumber,
@@ -315,10 +318,14 @@ class _AccountDialogState extends State<AccountDialog> {
       setState(() => error = 'مانده عددی و شماره کارت ۱۶ رقمی وارد کنید.');
       return;
     }
-    final title = optional(name) ??
-        (kind == AccountDetailsKind.bank
-            ? optional(bankName)
-            : kind == AccountDetailsKind.person
+    final selectedBank = optional(bankName);
+    final selectedBranch = optional(branch);
+    final title = kind == AccountDetailsKind.bank
+        ? selectedBank == null
+            ? null
+            : '$selectedBank${selectedBranch == null ? '' : ' ($selectedBranch)'}'
+        : optional(name) ??
+            (kind == AccountDetailsKind.person
                 ? [first.text.trim(), last.text.trim()].join(' ').trim()
                 : null);
     if (title == null || title.isEmpty) {
@@ -338,6 +345,7 @@ class _AccountDialogState extends State<AccountDialog> {
           canReceive: receive,
           detailsKind: kind,
           bankName: kind == AccountDetailsKind.bank ? optional(bankName) : null,
+          branch: kind == AccountDetailsKind.bank ? optional(branch) : null,
           accountNumber:
               kind == AccountDetailsKind.bank ? optional(accountNumber) : null,
           iban: kind == AccountDetailsKind.bank ? optional(iban) : null,
@@ -368,7 +376,7 @@ class _AccountDialogState extends State<AccountDialog> {
         title: Text(widget.existing == null ? 'حساب جدید' : 'ویرایش حساب'),
         content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-          field(name, 'عنوان'),
+          if (kind != AccountDetailsKind.bank) field(name, 'عنوان'),
           field(balance, 'مانده اولیه به تومان',
               keyboard: const TextInputType.numberWithOptions(signed: true)),
           if (kind == AccountDetailsKind.bank) ...[
@@ -396,6 +404,7 @@ class _AccountDialogState extends State<AccountDialog> {
                     })),
             if (bankKey == null || bankKey == 'other')
               field(bankName, 'نام بانک'),
+            field(branch, 'شعبه'),
             field(accountNumber, 'شماره حساب', keyboard: TextInputType.number),
             field(iban, 'شماره شبا', keyboard: TextInputType.text),
             field(first, 'نام صاحب حساب'),

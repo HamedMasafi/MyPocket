@@ -11,6 +11,7 @@ void main() {
         name: 'نمونه',
         detailsKind: AccountDetailsKind.bank,
         bankName: 'بلو',
+        branch: 'مرکزی',
         accountNumber: '123',
         iban: 'IR123456789012345678901234',
         cardNumber: '1234567890123456',
@@ -18,6 +19,8 @@ void main() {
         cvv2: '123');
     final restored = FinanceAccount.fromJson(bank.toJson());
     expect(restored.bankName, 'بلو');
+    expect(restored.branch, 'مرکزی');
+    expect(restored.name, 'نمونه');
     expect(restored.accountNumber, '123');
     expect(restored.iban, 'IR123456789012345678901234');
     expect(restored.cardNumber, '1234567890123456');
@@ -55,6 +58,45 @@ void main() {
     expect(checks.length, 2);
     expect(checks.every((c) => c.value == true), isTrue);
     expect(find.text('نام بانک'), findsOneWidget);
+    expect(find.text('شعبه'), findsOneWidget);
+    expect(find.text('عنوان'), findsNothing);
     expect(find.text('CVV2'), findsOneWidget);
+  });
+
+  testWidgets('bank account title is derived from bank and branch',
+      (tester) async {
+    FinanceAccount? result;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Builder(
+                builder: (context) => TextButton(
+                    onPressed: () async {
+                      result = await showDialog<FinanceAccount>(
+                          context: context,
+                          builder: (_) => const AccountDialog(
+                              parentId: 'bank',
+                              initialKind: AccountDetailsKind.bank));
+                    },
+                    child: const Text('open'))))));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('بانک دیگر').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byWidgetPredicate((widget) =>
+            widget is TextField && widget.decoration?.labelText == 'نام بانک'),
+        'بانک نمونه');
+    await tester.enterText(
+        find.byWidgetPredicate((widget) =>
+            widget is TextField && widget.decoration?.labelText == 'شعبه'),
+        'مرکزی');
+    await tester.tap(find.text('ذخیره'));
+    await tester.pumpAndSettle();
+
+    expect(result?.name, 'بانک نمونه (مرکزی)');
+    expect(result?.bankName, 'بانک نمونه');
+    expect(result?.branch, 'مرکزی');
   });
 }

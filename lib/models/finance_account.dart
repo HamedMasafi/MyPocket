@@ -10,6 +10,7 @@ class FinanceAccount {
   final bool canReceive;
   final AccountDetailsKind detailsKind;
   final String? bankName;
+  final String? branch;
   final String? accountNumber;
   final String? iban;
   final String? cardNumber;
@@ -29,6 +30,7 @@ class FinanceAccount {
     this.canReceive = false,
     this.detailsKind = AccountDetailsKind.general,
     this.bankName,
+    this.branch,
     this.accountNumber,
     this.iban,
     this.cardNumber,
@@ -51,6 +53,7 @@ class FinanceAccount {
         'canReceive': canReceive,
         'detailsKind': detailsKind.name,
         'bankName': bankName,
+        'branch': branch,
         'accountNumber': accountNumber,
         'iban': iban,
         'cardNumber': cardNumber,
@@ -76,6 +79,7 @@ class FinanceAccount {
               : AccountDetailsKind.general,
         ),
         bankName: json['bankName'] as String?,
+        branch: json['branch'] as String?,
         accountNumber: json['accountNumber'] as String?,
         iban: json['iban'] as String?,
         cardNumber: json['cardNumber'] as String?,
@@ -95,6 +99,13 @@ const accountRoots = [
       name: 'هزینه',
       icon: 'expense',
       canPay: true),
+  FinanceAccount(
+      id: 'asset',
+      parentId: null,
+      name: 'دارایی',
+      icon: 'wallet',
+      canPay: true,
+      canReceive: true),
   FinanceAccount(
       id: 'income',
       parentId: null,

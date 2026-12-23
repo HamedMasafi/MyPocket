@@ -18,7 +18,7 @@ void main() {
       entry('c', EntryKind.expense, 3, 30),
       entry('d', EntryKind.transfer, 2, 500),
       entry('e', EntryKind.expense, 4, 99),
-    ], DateTime(2026, 12, 1), DateTime(2026, 12, 3));
+    ], DateTime(2026, 12, 1), DateTime(2026, 12, 3, 23, 59, 59));
     expect(report.incomeTotal, 1000);
     expect(report.expense, {'خوراک': 500});
   });

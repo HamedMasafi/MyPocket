@@ -45,6 +45,13 @@ void main() {
     expect(await FiscalStore().load(), isEmpty);
     expect((await AccountStore().load()).length, accountRoots.length);
   });
+  test('existing account trees gain the asset root', () async {
+    SharedPreferences.setMockInitialValues({
+      AccountStore.treeKey: jsonEncode(
+          accountRoots.where((account) => account.id != 'asset').map((a) => a.toJson()).toList()),
+    });
+    expect((await AccountStore().load()).any((a) => a.id == 'asset'), isTrue);
+  });
   test('restore replaces rather than merges', () async {
     final backup = await BackupService().export();
     await FamilyStore().save([const FamilyMember(id: 'old', name: 'قدیمی')]);
