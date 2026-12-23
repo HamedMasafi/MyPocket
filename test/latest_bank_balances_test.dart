@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypocket/models/finance_account.dart';
+import 'package:mypocket/models/bank_observation.dart';
 import 'package:mypocket/services/bank_inbox.dart';
 import 'package:mypocket/services/latest_bank_balances.dart';
 import 'package:mypocket/services/sms_patterns.dart';
@@ -60,6 +61,42 @@ void main() {
     final result = latestBankBalances(accounts, messages, []);
     expect(result['a']!.balanceRial, 300);
     expect(result['b']!.balanceRial, 200);
+  });
+
+  test('latest manual balance is selected per bank only', () {
+    const accounts = [
+      FinanceAccount(
+          id: 'a',
+          parentId: 'bank',
+          name: 'بانک الف'),
+      FinanceAccount(
+          id: 'b',
+          parentId: 'bank',
+          name: 'بانک ب'),
+    ];
+    final observations = [
+      BankObservation(
+          id: 'manual-old',
+          accountId: 'a',
+          at: DateTime(2026, 1, 1),
+          balanceRial: 100,
+          source: 'manual'),
+      BankObservation(
+          id: 'manual-new',
+          accountId: 'a',
+          at: DateTime(2026, 1, 2),
+          balanceRial: 200,
+          source: 'manual'),
+      BankObservation(
+          id: 'sms',
+          accountId: 'b',
+          at: DateTime(2026, 1, 3),
+          balanceRial: 300,
+          source: 'sms'),
+    ];
+    final result = latestManualBankBalances(accounts, observations);
+    expect(result['a']!.balanceRial, 200);
+    expect(result.containsKey('b'), isFalse);
   });
 
   test('derived bank templates recognize balances and short dates', () {
