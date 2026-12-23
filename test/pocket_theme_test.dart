@@ -26,7 +26,7 @@ void main() {
                       banks: const [],
                       balances: const {},
                       weekly: weekly,
-                      smsPermission: false,
+                      smsSupported: false,
                       pendingSms: null,
                       onPeriodChanged: (value) =>
                           setState(() => weekly = value),

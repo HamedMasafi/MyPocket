@@ -64,7 +64,7 @@ void main() {
                     banks: banks,
                     balances: const {'a': 1234567890, 'b': 987654321},
                     weekly: true,
-                    smsPermission: true,
+                    smsSupported: true,
                     pendingSms: 1,
                     onPeriodChanged: (_) {},
                     onTransactions: () {},

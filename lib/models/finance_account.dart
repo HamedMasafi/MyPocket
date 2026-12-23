@@ -100,24 +100,10 @@ const accountRoots = [
       icon: 'expense',
       canPay: true),
   FinanceAccount(
-      id: 'asset',
-      parentId: null,
-      name: 'دارایی',
-      icon: 'wallet',
-      canPay: true,
-      canReceive: true),
-  FinanceAccount(
       id: 'income',
       parentId: null,
       name: 'درآمد',
       icon: 'income',
-      canReceive: true),
-  FinanceAccount(
-      id: 'cash',
-      parentId: null,
-      name: 'صندوق',
-      icon: 'cash',
-      canPay: true,
       canReceive: true),
   FinanceAccount(
       id: 'bank',
@@ -127,17 +113,24 @@ const accountRoots = [
       canPay: true,
       canReceive: true),
   FinanceAccount(
+      id: 'cash',
+      parentId: null,
+      name: 'صندوق',
+      icon: 'cash',
+      canPay: true,
+      canReceive: true),
+  FinanceAccount(
+      id: 'asset',
+      parentId: null,
+      name: 'دارایی',
+      icon: 'wallet',
+      canPay: true,
+      canReceive: true),
+  FinanceAccount(
       id: 'people',
       parentId: null,
       name: 'اشخاص',
       icon: 'person',
-      canPay: true,
-      canReceive: true),
-  FinanceAccount(
-      id: 'wallet',
-      parentId: null,
-      name: 'کیف پول',
-      icon: 'wallet',
       canPay: true,
       canReceive: true),
 ];
