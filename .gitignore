@@ -5,3 +5,5 @@ build/
 *.iml
 android/local.properties
 ios/Pods/
+
+android/key.properties
