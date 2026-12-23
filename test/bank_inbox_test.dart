@@ -44,6 +44,16 @@ void main() {
         smsId: found.first.id);
     expect(BankInbox.classify(rows, [Entry.fromJson(entry.toJson())], patterns),
         isEmpty);
+
+    final imported = BankInbox.classify([
+      {
+        'id': 'parmis-sms:7:1700000000000',
+        'date': 1700000000000,
+        'address': 'bank',
+        'body': 'بلو 2,000,000 ریال ۷:۱۳ ۱۴۰۵.۰۸.۱۱'
+      }
+    ], [], patterns);
+    expect(imported.single.id, 'parmis-sms:7:1700000000000');
   });
 
   test('extracts account numbers from SMS text for account matching', () {

@@ -8,6 +8,7 @@ import '../services/bank_catalog.dart';
 import '../services/sms_bank_catalog.dart';
 import '../services/persian_calendar.dart';
 import '../data/entry_store.dart';
+import '../data/sms_store.dart';
 import '../data/account_store.dart';
 import '../models/entry.dart';
 import '../models/finance_account.dart';
@@ -269,6 +270,37 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
     }
   }
 
+  Future<void> deleteMessage(BankMessage message) async {
+    final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+              title: const Text('حذف پیامک'),
+              content: const Text('این پیامک از فهرست برنامه حذف شود؟'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    child: const Text('انصراف')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('حذف')),
+              ],
+            ));
+    if (confirmed != true || !mounted) return;
+    setState(() => busy = true);
+    try {
+      await SmsStore().delete(message.id);
+      if (mounted) {
+        setState(() => messages.removeWhere((item) => item.id == message.id));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('پیامک حذف شد.')));
+      }
+    } catch (_) {
+      if (mounted) setState(() => error = 'حذف پیامک ناموفق بود.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('پردازش پیامک‌های بانکی')),
@@ -317,8 +349,6 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                           subtitle: Text(
                               '${formatJalali(m.date)} ${m.date.hour.toString().padLeft(2, '0')}:${m.date.minute.toString().padLeft(2, '0')} · ${m.rial ~/ 10} تومان'
                               '${m.match.transactionDate == null ? ' · زمان دریافت پیامک' : ''}'),
-                          trailing: const Icon(Icons.edit_outlined),
-                          onTap: busy ? null : () => process(m),
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -356,6 +386,25 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                             ),
                             const Text('برداشت'),
                           ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              IconButton(
+                                tooltip: 'حذف پیامک',
+                                onPressed:
+                                    busy ? null : () => deleteMessage(m),
+                                icon: const Icon(Icons.delete_outline_rounded),
+                              ),
+                              FilledButton.icon(
+                                onPressed: busy ? null : () => process(m),
+                                icon: const Icon(Icons.check_rounded),
+                                label: const Text('ثبت'),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),

@@ -7,6 +7,7 @@ import 'backup_service.dart';
 import 'ids.dart';
 import '../models/finance_account.dart';
 import '../models/family_member.dart';
+import '../data/sms_store.dart';
 
 enum ParmisUnit { rial, toman }
 
@@ -18,15 +19,23 @@ class ParmisPlan {
   final List<Entry> entries;
   final List<String> warnings;
   final int smsCount;
+  final List<StoredSms> smsMessages;
+  final bool hasSmsTable;
   final List<FiscalYear> years;
   final List<BankObservation> observations;
   const ParmisPlan(
       this.accounts, this.members, this.entries, this.warnings, this.smsCount,
-      {this.years = const [], this.observations = const []});
+      {this.smsMessages = const [],
+      this.hasSmsTable = false,
+      this.years = const [],
+      this.observations = const []});
   ParmisPlan withBalances(
           List<FiscalYear> updated, List<BankObservation> balances) =>
       ParmisPlan(accounts, members, entries, warnings, smsCount,
-          years: updated, observations: balances);
+          smsMessages: smsMessages,
+          hasSmsTable: hasSmsTable,
+          years: updated,
+          observations: balances);
 }
 
 class ParmisImporter {
@@ -328,10 +337,123 @@ class ParmisImporter {
             ' تراکنش حساب به کیف پول نگاشت شده است.');
       warnings.add(
           'مانده افتتاحیه، بودجه‌ها، اقساط و برچسب‌های پروژه و رویداد جداگانه وارد نمی‌شوند.');
-      final smsCount = tables.contains('smsTable')
-          ? db.select('SELECT count(*) AS n FROM smsTable').first['n'] as int
-          : 0;
-      return ParmisPlan(accounts, members, entries, warnings, smsCount,
+      final smsMessages = <StoredSms>[];
+      var hasSmsTable = false;
+      if (tables.contains('smsTable')) {
+        final columns = db
+            .select('PRAGMA table_info("smsTable")')
+            .map((row) => row['name'] as String)
+            .toList();
+        final normalized = {
+          for (final name in columns)
+            name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), ''): name
+        };
+        String? column(List<String> aliases) {
+          for (final alias in aliases) {
+            final found = normalized[alias];
+            if (found != null) return found;
+          }
+          return null;
+        }
+
+        final contentColumn =
+            column(['content', 'body', 'message', 'text', 'smscontent']);
+        final senderColumn =
+            column(['sender', 'address', 'phone', 'number', 'bankname']);
+        final dateColumn = column([
+          'date',
+          'smsdate',
+          'received',
+          'receivedat',
+          'datetime',
+          'timestamp'
+        ]);
+        final idColumn =
+            column(['id', 'smsid', 'messageid', 'uniqueid', 'rowid']);
+        if (contentColumn == null) {
+          warnings.add('ساختار پیامک‌های پشتیبان پارمیس پشتیبانی نمی‌شود.');
+        } else {
+          hasSmsTable = true;
+          DateTime? receivedDate(Object? value) {
+            if (value is num) {
+              final timestamp = value.toInt();
+              if (timestamp > 1000000000000 &&
+                  timestamp <= 8640000000000000) {
+                return DateTime.fromMillisecondsSinceEpoch(timestamp);
+              }
+              if (timestamp > 1000000000 && timestamp <= 8640000000000) {
+                return DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
+              }
+            }
+            final text = value?.toString().trim() ?? '';
+            final numeric = int.tryParse(text);
+            if (numeric != null) return receivedDate(numeric);
+            final jalali = RegExp(
+                    r'^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$')
+                .firstMatch(text);
+            if (jalali != null) {
+              try {
+                return Jalali(
+                        int.parse(jalali.group(1)!),
+                        int.parse(jalali.group(2)!),
+                        int.parse(jalali.group(3)!),
+                        int.tryParse(jalali.group(4) ?? '') ?? 0,
+                        int.tryParse(jalali.group(5) ?? '') ?? 0,
+                        int.tryParse(jalali.group(6) ?? '') ?? 0)
+                    .toDateTime();
+              } on DateException {
+                return null;
+              }
+            }
+            return DateTime.tryParse(text);
+          }
+
+          final quotedContent = '"${contentColumn.replaceAll('"', '""')}"';
+          final quotedSender = senderColumn == null
+              ? null
+              : '"${senderColumn.replaceAll('"', '""')}"';
+          final quotedDate = dateColumn == null
+              ? null
+              : '"${dateColumn.replaceAll('"', '""')}"';
+          final quotedId = idColumn == null
+              ? null
+              : '"${idColumn.replaceAll('"', '""')}"';
+          final selected = [
+            if (quotedId != null) '$quotedId AS imported_id',
+            if (quotedSender != null) '$quotedSender AS imported_sender',
+            '$quotedContent AS imported_body',
+            if (quotedDate != null) '$quotedDate AS imported_date',
+          ].join(', ');
+          final smsRows = db.select('SELECT $selected FROM "smsTable"');
+          var missingSmsDate = false;
+          for (var index = 0; index < smsRows.length; index++) {
+            final row = smsRows[index];
+            final received =
+                receivedDate(quotedDate == null ? null : row['imported_date']);
+            if (received == null) missingSmsDate = true;
+            final storedReceived =
+                received ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final sourceId = quotedId == null
+                ? '$index'
+                : row['imported_id']?.toString() ?? '$index';
+            smsMessages.add(StoredSms(
+              'parmis-sms:$sourceId:${storedReceived.millisecondsSinceEpoch}',
+              quotedSender == null
+                  ? ''
+                  : row['imported_sender']?.toString() ?? '',
+              row['imported_body']?.toString() ?? '',
+              storedReceived,
+            ));
+          }
+          if (missingSmsDate) {
+            warnings.add(
+                'تاریخ دریافت برخی پیامک‌ها خوانده نشد و نامشخص ثبت شد.');
+          }
+        }
+      }
+      return ParmisPlan(accounts, members, entries, warnings, smsMessages.length,
+          smsMessages: smsMessages,
+          hasSmsTable: hasSmsTable,
           years: years);
     } finally {
       db.close();
@@ -342,5 +464,6 @@ class ParmisImporter {
     // Import replaces the complete local dataset.
     await BackupService().replace(plan.accounts, plan.members, plan.entries,
         years: plan.years, observations: plan.observations, newDataset: true);
+    if (plan.hasSmsTable) await SmsStore().replaceAll(plan.smsMessages);
   }
 }
