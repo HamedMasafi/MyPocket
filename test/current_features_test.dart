@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:mypocket/data/bank_observation_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,8 +49,10 @@ void main() {
   });
   test('existing account trees gain the asset root', () async {
     SharedPreferences.setMockInitialValues({
-      AccountStore.treeKey: jsonEncode(
-          accountRoots.where((account) => account.id != 'asset').map((a) => a.toJson()).toList()),
+      AccountStore.treeKey: jsonEncode(accountRoots
+          .where((account) => account.id != 'asset')
+          .map((a) => a.toJson())
+          .toList()),
     });
     expect((await AccountStore().load()).any((a) => a.id == 'asset'), isTrue);
   });
