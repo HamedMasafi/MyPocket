@@ -26,6 +26,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
   DateTime end = DateTime.now();
   DateTime start = DateTime.now();
   List<BankMessage> messages = [];
+  Map<String, String> selectedKinds = {};
   bool busy = false, searched = false;
   String? error;
 
@@ -162,6 +163,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
       if (mounted)
         setState(() {
           messages = found;
+          selectedKinds = {for (final m in found) m.id: m.match.kind};
           searched = true;
         });
     } catch (_) {
@@ -247,7 +249,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
     if (!mounted) return;
     final result = await Navigator.of(context).push<Entry>(MaterialPageRoute(
         builder: (_) => TransactionScreen(
-            kind: message.match.kind == 'income'
+            kind: (selectedKinds[message.id] ?? message.match.kind) == 'income'
                 ? EntryKind.income
                 : EntryKind.expense,
             initialRial: message.rial,
@@ -295,14 +297,67 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
               if (searched && messages.isEmpty)
                 const Text('پیامک بانکی ثبت‌نشده‌ای در این بازه نیست.'),
               for (final m in messages)
-                Card(
-                    child: ListTile(
-                        title: Text(
-                            '${smsBankNames[m.match.bankId] ?? bankCatalog[m.match.bankId] ?? m.match.bankId} · ${m.match.kind == 'income' ? 'دریافت' : 'پرداخت'}'),
-                        subtitle: Text(
-                            '${formatJalali(m.date)} ${m.date.hour.toString().padLeft(2, '0')}:${m.date.minute.toString().padLeft(2, '0')} · ${m.rial ~/ 10} تومان'
-                            '${m.match.transactionDate == null ? ' · زمان دریافت پیامک' : ''}'),
-                        trailing: const Icon(Icons.edit_outlined),
-                        onTap: busy ? null : () => process(m))),
+                Builder(builder: (context) {
+                  final kind = selectedKinds[m.id] ?? m.match.kind;
+                  final isIncome = kind == 'income';
+                  final color = isIncome ? Colors.green : Colors.red;
+                  return Card(
+                    shape: RoundedRectangleBorder(
+                      side: BorderSide(color: color, width: 2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ListTile(
+                          title: Text(
+                              '${smsBankNames[m.match.bankId] ?? bankCatalog[m.match.bankId] ?? m.match.bankId} · ${isIncome ? 'واریز' : 'برداشت'}'),
+                          subtitle: Text(
+                              '${formatJalali(m.date)} ${m.date.hour.toString().padLeft(2, '0')}:${m.date.minute.toString().padLeft(2, '0')} · ${m.rial ~/ 10} تومان'
+                              '${m.match.transactionDate == null ? ' · زمان دریافت پیامک' : ''}'),
+                          trailing: const Icon(Icons.edit_outlined),
+                          onTap: busy ? null : () => process(m),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Text('متن پیامک:\n${m.body}'),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Radio<String>(
+                              value: 'income',
+                              groupValue: kind,
+                              activeColor: Colors.green,
+                              onChanged: busy
+                                  ? null
+                                  : (value) {
+                                      if (value != null) {
+                                        setState(
+                                            () => selectedKinds[m.id] = value);
+                                      }
+                                    },
+                            ),
+                            const Text('واریز'),
+                            Radio<String>(
+                              value: 'expense',
+                              groupValue: kind,
+                              activeColor: Colors.red,
+                              onChanged: busy
+                                  ? null
+                                  : (value) {
+                                      if (value != null) {
+                                        setState(
+                                            () => selectedKinds[m.id] = value);
+                                      }
+                                    },
+                            ),
+                            const Text('برداشت'),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
             ]));
 }

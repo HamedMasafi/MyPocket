@@ -7,10 +7,10 @@ import 'sms_patterns.dart';
 import 'bank_catalog.dart';
 
 class BankMessage {
-  final String id, sender;
+  final String id, sender, body;
   final DateTime received;
   final SmsMatch match;
-  const BankMessage(this.id, this.sender, this.received, this.match);
+  const BankMessage(this.id, this.sender, this.body, this.received, this.match);
   DateTime get date => match.transactionDate ?? received;
   int get rial => match.amount * (match.unit == 'toman' ? 10 : 1);
 }
@@ -153,8 +153,12 @@ class BankInbox {
       }
       final match = _cache[id];
       if (match != null) {
-        result.add(
-            BankMessage(id, row['address'] as String? ?? '', received, match));
+        result.add(BankMessage(
+            id,
+            row['address'] as String? ?? '',
+            row['body'] as String? ?? '',
+            received,
+            match));
       }
     }
     return result;
