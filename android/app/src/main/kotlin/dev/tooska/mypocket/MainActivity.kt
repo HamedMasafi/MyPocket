@@ -1,4 +1,4 @@
-package com.example.mypocket
+package dev.tooska.mypocket
 
 import android.Manifest
 import android.content.pm.PackageManager
