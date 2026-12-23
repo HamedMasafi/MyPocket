@@ -34,6 +34,34 @@ void main() {
     expect(result.containsKey('b'), isFalse);
   });
 
+  test('account number selects the exact latest bank account', () {
+    const accounts = [
+      FinanceAccount(
+          id: 'a',
+          parentId: 'bank',
+          name: 'بانک الف',
+          bankName: 'ملت',
+          accountNumber: '12345678'),
+      FinanceAccount(
+          id: 'b',
+          parentId: 'bank',
+          name: 'بانک ب',
+          bankName: 'ملت',
+          accountNumber: '87654321'),
+    ];
+    final messages = [
+      BankBalanceMessage('old', 'mellat', DateTime(2026, 1, 1), 100,
+          accountNumber: '12345678'),
+      BankBalanceMessage('new', 'mellat', DateTime(2026, 1, 2), 200,
+          accountNumber: '87654321'),
+      BankBalanceMessage('old-b', 'mellat', DateTime(2026, 1, 3), 300,
+          accountNumber: '12345678'),
+    ];
+    final result = latestBankBalances(accounts, messages, []);
+    expect(result['a']!.balanceRial, 300);
+    expect(result['b']!.balanceRial, 200);
+  });
+
   test('derived bank templates recognize balances and short dates', () {
     final bank =
         jsonDecode(File('assets/sms_patterns/mellat.json').readAsStringSync())

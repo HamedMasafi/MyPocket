@@ -24,6 +24,12 @@ Map<String, BankObservation> latestBankBalances(List<FinanceAccount> accounts,
     var candidates = banks
         .where((a) => bankIdForSms(a.bankName ?? a.name) == message.bankId)
         .toList();
+    if (message.accountNumber != null) {
+      final account = matchBankAccountNumber(
+          message.accountNumber, banks, bankId: message.bankId);
+      if (account != null) candidates = [account];
+      else continue;
+    }
     final card = digits(message.card ?? '');
     if (card.length >= 4) {
       final suffix = card.substring(card.length - 4);
