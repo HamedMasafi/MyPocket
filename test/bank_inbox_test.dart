@@ -32,6 +32,7 @@ void main() {
     final found = BankInbox.classify(rows, [], patterns);
     expect(found.length, 1);
     expect(found.first.rial, 2000000);
+    expect(found.first.body, 'بلو 2,000,000 ریال ۷:۱۳ ۱۴۰۵.۰۸.۱۱');
     expect(found.first.match.transactionDate, isNotNull);
     final entry = Entry(
         id: 'e',
