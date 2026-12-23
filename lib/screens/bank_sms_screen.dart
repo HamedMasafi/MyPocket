@@ -91,9 +91,8 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                                 if (first) {
                                   from = d;
                                 } else {
-                                  until = DateTime(
-                                      d.year, d.month, d.day, d.hour,
-                                      d.minute, 59);
+                                  until = DateTime(d.year, d.month, d.day,
+                                      d.hour, d.minute, 59);
                                 }
                               });
                           }),
@@ -126,17 +125,14 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
     try {
       if (importDevice &&
           !await inbox.importFromDevice(
-              start: start,
-              end: end,
-              requestPermission: true)) {
+              start: start, end: end, requestPermission: true)) {
         if (mounted)
           setState(() => error =
               'برای خواندن پیامک‌ها مجوز SMS را در تنظیمات برنامه فعال کنید.');
         return;
       }
       final entries = await EntryStore().load();
-      final found = await inbox.pending(entries,
-          start: start, end: end);
+      final found = await inbox.pending(entries, start: start, end: end);
       // Save observed balances when the bank account is unambiguous.
       final accounts = await AccountStore().load();
       final observations = await BankObservationStore().load();
@@ -186,9 +182,9 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
             (a) => bankIdForSms(a.bankName ?? a.name) == message.match.bankId)
         .toList();
     if (!mounted) return;
-    FinanceAccount? bank =
-        matchBankAccountNumber(message.match.accountNumber, accounts,
-            bankId: message.match.bankId);
+    FinanceAccount? bank = matchBankAccountNumber(
+        message.match.accountNumber, accounts,
+        bankId: message.match.bankId);
     if (bank == null) {
       var choices = matching.isEmpty ? banks : matching;
       final card = message.match.card;

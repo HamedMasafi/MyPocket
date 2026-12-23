@@ -441,7 +441,7 @@ class _AmountCalculatorState extends State<AmountCalculator> {
                 ['7', '8', '9', '×'],
                 ['4', '5', '6', '−'],
                 ['1', '2', '3', '+'],
-                ['0', '00', '.', '='],
+                ['0', '000', '.', '='],
               ])
                 Row(children: [
                   for (final key in row)
@@ -468,7 +468,7 @@ class _AmountCalculatorState extends State<AmountCalculator> {
                   width: double.infinity,
                   child: FilledButton(
                       onPressed: accept,
-                      child: const Text('استفاده از مبلغ',
+                      child: const Text('تائید',
                           textDirection: TextDirection.rtl))),
             ]),
           ),
