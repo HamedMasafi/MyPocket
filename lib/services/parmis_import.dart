@@ -88,7 +88,7 @@ class ParmisImporter {
           return mapped[id] = rootMap[id]!;
         }
         final row = raw[id];
-        if (row == null || !visiting.add(id)) return 'wallet';
+        if (row == null || !visiting.add(id)) return 'asset';
         final title = (row['Ac_title'] as String?)?.trim();
         final name =
             title == null || title.isEmpty ? 'حساب ' + id.toString() : title;
@@ -97,7 +97,7 @@ class ParmisImporter {
         String label = name;
         int level;
         if (parent <= 0) {
-          parentId = 'wallet';
+          parentId = 'asset';
           level = 2;
         } else {
           parentId = resolve(parent);
@@ -105,8 +105,8 @@ class ParmisImporter {
           if (parentDepth >= 3) {
             final ancestor = accounts.where((a) => a.id == parentId);
             parentId = ancestor.isEmpty
-                ? 'wallet'
-                : ancestor.first.parentId ?? 'wallet';
+                ? 'asset'
+                : ancestor.first.parentId ?? 'asset';
             label = (labels[parent] ?? '') + ' / ' + name;
             level = 3;
           } else {
@@ -185,7 +185,7 @@ class ParmisImporter {
           final id = row[column];
           if (id is int && id > 0 && mapped.containsKey(id)) return mapped[id]!;
         }
-        return 'wallet';
+        return 'asset';
       }
 
       DateTime? fiscalDate(Object? value, {bool end = false}) {
@@ -276,7 +276,7 @@ class ParmisImporter {
             r, ['Act_accRecive_id', 'Act_rec_Subacc_id', 'Act_rec_Root_id']);
         final destination =
             side(r, ['Act_accPay_id', 'Act_pay_Subacc_id', 'Act_pay_Root_id']);
-        if (source == 'wallet' || destination == 'wallet') fallback++;
+        if (source == 'asset' || destination == 'asset') fallback++;
         final categoryId = kind == EntryKind.income ? source : destination;
         final rial = amount.toInt() * (unit == ParmisUnit.toman ? 10 : 1);
         final id = r['Act_id'] as int;
@@ -334,7 +334,7 @@ class ParmisImporter {
       if (fallback > 0)
         warnings.add('در ' +
             fallback.toString() +
-            ' تراکنش حساب به کیف پول نگاشت شده است.');
+            ' تراکنش حساب به دارایی نگاشت شده است.');
       warnings.add(
           'مانده افتتاحیه، بودجه‌ها، اقساط و برچسب‌های پروژه و رویداد جداگانه وارد نمی‌شوند.');
       final smsMessages = <StoredSms>[];
