@@ -15,7 +15,6 @@ import 'sync_screen.dart';
 import 'sms_review_screen.dart';
 import 'bank_reconciliation_screen.dart';
 import 'bank_sms_screen.dart';
-import 'registered_sms_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -140,11 +139,6 @@ class SettingsScreen extends StatelessWidget {
                       BankInbox.supported
                           ? const BankSmsScreen()
                           : const SmsReviewScreen()
-                    ),
-                    (
-                      'پیامک‌های ثبت‌شده',
-                      Icons.mark_email_read_outlined,
-                      const RegisteredSmsScreen()
                     ),
                   ]),
                   const SizedBox(height: 16),

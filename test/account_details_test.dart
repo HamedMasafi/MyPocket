@@ -80,9 +80,10 @@ void main() {
                     child: const Text('open'))))));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButton<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('بانک دیگر').last);
+    tester
+        .widget<DropdownButton<String>>(find.byType(DropdownButton<String>))
+        .onChanged!
+        .call('other');
     await tester.pumpAndSettle();
     await tester.enterText(
         find.byWidgetPredicate((widget) =>

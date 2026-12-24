@@ -36,7 +36,7 @@ void main() {
     expect(report.items[0].paid, 0);
     expect(report.items[1].received, 1000);
     expect(report.items[1].paid, 250);
-    expect(report.items[1].net, -250);
+    expect(report.items[1].net, 750);
   });
 
   test('weekly and monthly groups use Saturday weeks and Jalali months', () {
