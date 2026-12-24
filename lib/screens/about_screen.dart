@@ -32,24 +32,19 @@ class AboutScreen extends StatelessWidget {
                     Text(AppVersion.full, textDirection: TextDirection.ltr)),
             ListTile(
                 leading: Icon(Icons.person_outline),
-                title: Text('صاحب پروژه'),
+                title: Text('مدیر پروژه'),
                 subtitle: Text('حامد مصافی')),
             ListTile(
-                leading: Icon(Icons.smart_toy_outlined),
-                title: Text('دستیار توسعه'),
-                subtitle: Text('Codex، مبتنی بر GPT-6')),
+              leading: const Icon(Icons.smart_toy_outlined),
+              title: const Text('اعضای تیم'),
+              subtitle: const Text(
+                'Codex، مبتنی بر GPT-6\nGitHub Copilot',
+              ),
+            ),
             ListTile(
                 leading: Icon(Icons.calendar_today_outlined),
                 title: Text('تاریخ این بازبینی'),
                 subtitle: Text('۲۲ دسامبر ۲۰۲۶')),
-            ListTile(
-                leading: Icon(Icons.data_usage),
-                title: Text('مصرف توکن'),
-                subtitle: Text('آمار دقیق مصرف در این نشست در دسترس نیست.')),
-            ListTile(
-                leading: Icon(Icons.code),
-                title: Text('فناوری'),
-                subtitle: Text('Flutter و Dart')),
           ])),
         ]),
       );

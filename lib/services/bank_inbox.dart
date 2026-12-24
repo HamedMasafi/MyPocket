@@ -27,8 +27,8 @@ class BankBalanceMessage {
 FinanceAccount? matchBankAccountNumber(
     String? smsNumber, List<FinanceAccount> accounts,
     {String? bankId}) {
-  final number = normalizeSmsDigits(smsNumber ?? '')
-      .replaceAll(RegExp(r'[^0-9]'), '');
+  final number =
+      normalizeSmsDigits(smsNumber ?? '').replaceAll(RegExp(r'[^0-9]'), '');
   if (number.length < 4) return null;
   final bankAccounts = accounts.where((account) {
     if (account.parentId != 'bank' || bankId == null) {
@@ -53,7 +53,7 @@ FinanceAccount? matchBankAccountNumber(
 }
 
 class BankInbox {
-  static const channel = MethodChannel('com.example.mypocket/sms');
+  static const channel = MethodChannel('dev.tooska.mypocket/sms');
   static bool get supported => Platform.isAndroid;
   static SmsPatterns? _patterns;
   static final _cache = <String, SmsMatch?>{};
@@ -93,8 +93,7 @@ class BankInbox {
               ? DateTime.now()
                   .add(const Duration(days: 1))
                   .millisecondsSinceEpoch
-              : end.add(const Duration(seconds: 1))
-                  .millisecondsSinceEpoch,
+              : end.add(const Duration(seconds: 1)).millisecondsSinceEpoch,
         }) ??
         [];
     final messages = rows.map((raw) {
@@ -132,8 +131,7 @@ class BankInbox {
       if (balance == null) continue;
       result.add(BankBalanceMessage(message.id, balance.$1,
           match?.transactionDate ?? received, balance.$2,
-          card: match?.card,
-          accountNumber: match?.accountNumber));
+          card: match?.card, accountNumber: match?.accountNumber));
     }
     return result;
   }
@@ -146,10 +144,10 @@ class BankInbox {
       final row = Map<String, dynamic>.from(raw as Map);
       final received = DateTime.fromMillisecondsSinceEpoch(row['date'] as int);
       final rowId = row['id'] as String;
-      final id = rowId.startsWith('android-sms:') ||
-              rowId.startsWith('parmis-sms:')
-          ? rowId
-          : 'android-sms:$rowId:${row['date']}';
+      final id =
+          rowId.startsWith('android-sms:') || rowId.startsWith('parmis-sms:')
+              ? rowId
+              : 'android-sms:$rowId:${row['date']}';
       if (processed.contains(id)) continue;
       if (!_cache.containsKey(id)) {
         final sender = row['address'] as String? ?? '';
@@ -162,12 +160,8 @@ class BankInbox {
       }
       final match = _cache[id];
       if (match != null) {
-        result.add(BankMessage(
-            id,
-            row['address'] as String? ?? '',
-            row['body'] as String? ?? '',
-            received,
-            match));
+        result.add(BankMessage(id, row['address'] as String? ?? '',
+            row['body'] as String? ?? '', received, match));
       }
     }
     return result;

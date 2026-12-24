@@ -13,7 +13,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.example.mypocket/sms")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.tooska.mypocket/sms")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "hasPermission" -> result.success(hasSmsPermission())

@@ -145,14 +145,6 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Center(
-                              child: Container(
-                                  width: 38,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                      color: theme.colorScheme.outlineVariant,
-                                      borderRadius: BorderRadius.circular(4)))),
-                          const SizedBox(height: 16),
                           Row(children: [
                             Expanded(
                                 child: Text('فیلتر تراکنش‌ها',

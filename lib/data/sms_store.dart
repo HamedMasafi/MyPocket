@@ -22,13 +22,13 @@ class SmsStore {
   Future<Database> get database => _database ??= _open();
 
   Future<Database> _open() async {
-    final path = testPath ??
-        '${(await getApplicationSupportDirectory()).path}/sms_messages.sqlite';
+    final path =
+        testPath ?? '${(await getApplicationSupportDirectory()).path}/data.db';
+
     final db = sqlite3.open(path);
     db.execute(
         'CREATE TABLE IF NOT EXISTS sms_messages (id TEXT PRIMARY KEY, sender TEXT NOT NULL, body TEXT NOT NULL, received_at INTEGER NOT NULL)');
-    db.execute(
-        'CREATE TABLE IF NOT EXISTS deleted_sms (id TEXT PRIMARY KEY)');
+    db.execute('CREATE TABLE IF NOT EXISTS deleted_sms (id TEXT PRIMARY KEY)');
     return db;
   }
 

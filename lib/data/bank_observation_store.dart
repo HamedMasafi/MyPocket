@@ -16,8 +16,8 @@ class BankObservationStore {
 
   Future<Database> get database => _database ??= _open();
   Future<Database> _open() async {
-    final path = testPath ??
-        '${(await getApplicationSupportDirectory()).path}/bank_balances.sqlite';
+    final path =
+        testPath ?? '${(await getApplicationSupportDirectory()).path}/data.db';
     final db = sqlite3.open(path);
     db.execute(
         'CREATE TABLE IF NOT EXISTS bank_observations (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, observed_at TEXT NOT NULL, balance_rial INTEGER NOT NULL, source TEXT NOT NULL)');
