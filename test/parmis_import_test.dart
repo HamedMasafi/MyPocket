@@ -25,12 +25,20 @@ void main() {
     db.execute('CREATE TABLE TagActivity (TagId INTEGER, ActivityId INTEGER)');
     db.execute(
         'CREATE TABLE smsTable (SMSID INTEGER, BankName TEXT, Content TEXT, Date TEXT)');
-    db.execute(
-        "INSERT INTO accounts VALUES (1,0,'هزینه',1,0),(2,0,'درآمد',0,1),(3,0,'صندوق',1,1),(4,0,'بانک',1,1),(10,1,'غذا',1,0),(11,4,'حساب',1,1)");
+    db.execute("""
+      INSERT INTO accounts VALUES
+        (1,0,'هزینه',1,0),(2,0,'درآمد',0,1),(3,0,'صندوق',1,1),
+        (4,0,'بانک',1,1),(10,1,'غذا',1,0),(11,4,'حساب',1,1),
+        (99,0,'حساب مستقل',1,1)
+    """);
     db.execute("INSERT INTO Bank VALUES (1,'بانک نمونه')");
     db.execute("INSERT INTO BankAccounts VALUES (11,'001','0000',1)");
-    db.execute(
-        "INSERT INTO Activity VALUES (1,'1405/08/11','07:13',2000001,1,4,10,11,10,11,'نمونه'),(2,'1405/08/11','09:00',1000,4,4,11,4,11,4,'')");
+    db.execute("""
+      INSERT INTO Activity VALUES
+        (1,'1405/08/11','07:13',2000001,1,4,10,11,10,11,'نمونه'),
+        (2,'1405/08/11','09:00',1000,4,4,11,4,11,4,''),
+        (3,'1405/08/11','10:00',500,4,777,10,4040,10,3030,'حساب ناشناخته')
+    """);
     db.execute("INSERT INTO Tag VALUES (1,'عضو',1)");
     db.execute('INSERT INTO TagActivity VALUES (1,1)');
     db.execute(
@@ -38,15 +46,21 @@ void main() {
     db.close();
     try {
       final plan = ParmisImporter().inspect(path, ParmisUnit.rial);
-      expect(plan.entries.length, 2);
+      expect(plan.entries.length, 3);
       expect(plan.entries.first.kind, EntryKind.expense);
       expect(plan.entries.first.amountInRial, 2000001);
       expect(plan.entries.first.memberIds, ['parmis-tag-1']);
       expect(plan.entries.first.sourceAccountId, 'parmis-account-11');
       expect(plan.entries.last.kind, EntryKind.transfer);
+      expect(plan.entries.last.sourceAccountId, 'asset');
       expect(
           plan.accounts.firstWhere((a) => a.id == 'parmis-account-11').bankName,
           'بانک نمونه');
+      expect(
+          plan.accounts
+              .firstWhere((a) => a.id == 'parmis-account-99')
+              .parentId,
+          'asset');
       expect(plan.smsCount, 1);
       expect(plan.smsMessages.single.id, startsWith('parmis-sms:7:'));
       expect(plan.smsMessages.single.sender, 'بانک نمونه');
