@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mypocket/data/sms_store.dart';
@@ -22,8 +22,7 @@ void main() {
           DateTime(2026, 1, 2)),
     ]);
 
-    await tester.pumpWidget(
-        const MaterialApp(home: RegisteredSmsScreen()));
+    await tester.pumpWidget(const MaterialApp(home: RegisteredSmsScreen()));
     await tester.pumpAndSettle();
 
     expect(find.text('واردشده از پارمیس'), findsOneWidget);

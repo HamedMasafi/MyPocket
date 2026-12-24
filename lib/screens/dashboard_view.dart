@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 import '../services/dashboard.dart' show jalaliMonthLabel, sameJalaliMonth;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/finance_account.dart';
 import '../services/pocket_theme.dart';
 import '../services/transaction_view.dart';
@@ -373,13 +373,18 @@ class _MonthOverview extends StatelessWidget {
                           ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                compactMetric('درآمد', income,
-                                    Icons.south_west_rounded, PocketTheme.mint),
-                                const SizedBox(height: 14),
-                                compactMetric('هزینه', expense,
-                                    Icons.north_east_rounded,
-                                    const Color(0xffffb1b8)),
-                              ])
+                                  compactMetric(
+                                      'درآمد',
+                                      income,
+                                      Icons.south_west_rounded,
+                                      PocketTheme.mint),
+                                  const SizedBox(height: 14),
+                                  compactMetric(
+                                      'هزینه',
+                                      expense,
+                                      Icons.north_east_rounded,
+                                      const Color(0xffffb1b8)),
+                                ])
                           : Row(children: [
                               Expanded(child: a),
                               Container(
@@ -474,8 +479,7 @@ class _GaugePainter extends CustomPainter {
     for (var i = 0; i < 3; i++) {
       paint.color = share == null ? const Color(0xff777591) : colors[i];
       canvas.drawArc(rect, -math.pi / 2 + i * math.pi / 3 + .03,
-          math.pi / 3 - .06,
-          false, paint);
+          math.pi / 3 - .06, false, paint);
     }
     if (share != null) {
       final angle = -math.pi / 2 + share! * math.pi;

@@ -1,7 +1,7 @@
 import '../services/pocket_theme.dart';
 import '../models/bank_observation.dart';
 import '../data/bank_observation_store.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../services/bank_inbox.dart';
 import '../services/bank_catalog.dart';
@@ -310,9 +310,8 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
           IconButton(
             tooltip: 'پیامک‌های ثبت‌شده',
             icon: const Icon(Icons.mark_email_read_outlined),
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                    builder: (_) => const RegisteredSmsScreen())),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const RegisteredSmsScreen())),
           ),
         ],
       ),
@@ -366,38 +365,27 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text('متن پیامک:\n${m.body}'),
                         ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Radio<String>(
-                              value: 'income',
-                              groupValue: kind,
-                              activeColor: Colors.green,
-                              onChanged: busy
-                                  ? null
-                                  : (value) {
-                                      if (value != null) {
-                                        setState(
-                                            () => selectedKinds[m.id] = value);
-                                      }
-                                    },
-                            ),
-                            const Text('واریز'),
-                            Radio<String>(
-                              value: 'expense',
-                              groupValue: kind,
-                              activeColor: Colors.red,
-                              onChanged: busy
-                                  ? null
-                                  : (value) {
-                                      if (value != null) {
-                                        setState(
-                                            () => selectedKinds[m.id] = value);
-                                      }
-                                    },
-                            ),
-                            const Text('برداشت'),
-                          ],
+                        RadioGroup<String>(
+                          groupValue: kind,
+                          onChanged: (value) => {
+                            if (value != null)
+                              setState(() => selectedKinds[m.id] = value)
+                          },
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Radio<String>(
+                                value: 'income',
+                                activeColor: Colors.green,
+                              ),
+                              const Text('واریز'),
+                              Radio<String>(
+                                value: 'expense',
+                                activeColor: Colors.red,
+                              ),
+                              const Text('برداشت'),
+                            ],
+                          ),
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -406,8 +394,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                             children: [
                               IconButton(
                                 tooltip: 'حذف پیامک',
-                                onPressed:
-                                    busy ? null : () => deleteMessage(m),
+                                onPressed: busy ? null : () => deleteMessage(m),
                                 icon: const Icon(Icons.delete_outline_rounded),
                               ),
                               FilledButton.icon(

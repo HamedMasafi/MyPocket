@@ -8,8 +8,7 @@ import 'screens/pocket_navigation.dart';
 import 'screens/reports_screen.dart';
 import 'services/bank_inbox.dart';
 import 'screens/bank_sms_screen.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'data/account_store.dart';
 import 'data/entry_store.dart';
 import 'data/fiscal_store.dart';
@@ -49,11 +48,7 @@ class MyPocketApp extends StatelessWidget {
             title: 'MyPocket',
             locale: const Locale('fa'),
             supportedLocales: const [Locale('fa'), Locale('en')],
-            localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             theme: PocketTheme.build(Brightness.light),
             darkTheme: PocketTheme.build(Brightness.dark),
             themeMode: mode,
@@ -88,8 +83,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
     checkingSms = true;
     try {
       final now = DateTime.now();
-      final counts = await SmsStore().counts(
-          since: DateTime(now.year, now.month, now.day));
+      final counts = await SmsStore()
+          .counts(since: DateTime(now.year, now.month, now.day));
       if (mounted)
         setState(() {
           storedSms = counts.total;

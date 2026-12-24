@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypocket/screens/dashboard_view.dart';
 import 'package:mypocket/services/pocket_theme.dart';
@@ -27,7 +27,7 @@ void main() {
                       balances: const {},
                       weekly: weekly,
                       smsSupported: false,
-                      pendingSms: null,
+                      storedSms: 0,
                       onPeriodChanged: (value) =>
                           setState(() => weekly = value),
                       onTransactions: () {},

@@ -2,7 +2,7 @@ import 'bank_sms_screen.dart';
 import '../services/bank_inbox.dart';
 import '../services/latest_bank_balances.dart';
 import '../services/pocket_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../data/account_store.dart';
 import '../data/entry_store.dart';
 import '../data/fiscal_store.dart';
@@ -75,8 +75,8 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
   }
 
   Future<void> readSms() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => const BankSmsScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const BankSmsScreen()));
     if (mounted) await load();
   }
 
@@ -103,8 +103,7 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
       final bank = accounts.where((a) => a.id == result.accountId).firstOrNull;
       if (mounted && bank != null) await reconcile(result, bank);
     } catch (_) {
-      if (mounted)
-        setState(() => error = 'ثبت مانده واقعی ناموفق بود.');
+      if (mounted) setState(() => error = 'ثبت مانده واقعی ناموفق بود.');
     }
   }
 
@@ -116,9 +115,8 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
     }
     final result = await showDialog<BankObservation>(
         context: context,
-        builder: (_) => ObservationDialog(
-            banks: banks,
-            initialBankId: banks.first.id));
+        builder: (_) =>
+            ObservationDialog(banks: banks, initialBankId: banks.first.id));
     if (result == null || !mounted) return;
     try {
       await BankObservationStore().upsert(result);
@@ -216,7 +214,8 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                   if (error != null) Text(error!),
                   const SizedBox(height: 12),
                   const PocketSectionTitle(
-                      title: 'مانده‌های بانک‌ها', icon: Icons.account_balance_rounded),
+                      title: 'مانده‌های بانک‌ها',
+                      icon: Icons.account_balance_rounded),
                   if (BankInbox.supported)
                     TextButton.icon(
                         onPressed: readSms,
@@ -236,11 +235,9 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                       final at = real?.at ?? DateTime.now();
                       final realBalance = real?.balanceRial ??
                           balanceAt(bank, entries, years, at);
-                      final calculated =
-                          balanceAt(bank, entries, years, at);
+                      final calculated = balanceAt(bank, entries, years, at);
                       final theme = Theme.of(context);
-                      final matches = real != null &&
-                          realBalance == calculated;
+                      final matches = real != null && realBalance == calculated;
                       final smsSource = real?.source == 'sms' ||
                           real?.id.startsWith('sms:') == true;
                       final cardColor = matches
@@ -263,8 +260,8 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                                     Row(children: [
                                       Expanded(
                                           child: Text(bank.name,
-                                              style: theme
-                                                  .textTheme.titleMedium)),
+                                              style:
+                                                  theme.textTheme.titleMedium)),
                                       Container(
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 8, vertical: 4),
@@ -272,7 +269,8 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                                               color: real == null
                                                   ? theme.colorScheme
                                                       .surfaceContainerHighest
-                                                  : cardForeground.withAlpha(20),
+                                                  : cardForeground
+                                                      .withAlpha(20),
                                               borderRadius:
                                                   BorderRadius.circular(20)),
                                           child: Text(
@@ -281,14 +279,14 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                                                   : smsSource
                                                       ? 'استخراج‌شده از پیامک'
                                                       : real == null
-                                                  ? 'مانده برنامه'
-                                                  : 'مانده واقعی دستی',
+                                                          ? 'مانده برنامه'
+                                                          : 'مانده واقعی دستی',
                                               style: theme.textTheme.labelSmall
                                                   ?.copyWith(
                                                       color: real == null
-                                                  ? theme.colorScheme
-                                                      .onSurfaceVariant
-                                                  : cardForeground))),
+                                                          ? theme.colorScheme
+                                                              .onSurfaceVariant
+                                                          : cardForeground))),
                                     ]),
                                     const SizedBox(height: 8),
                                     Text(
@@ -308,7 +306,8 @@ class _BankReconciliationScreenState extends State<BankReconciliationScreen> {
                                               const Text('ثبت و تطبیق مانده')),
                                     TextButton(
                                         onPressed: () => enterRealBalance(bank),
-                                        child: const Text('وارد کردن مانده واقعی')),
+                                        child: const Text(
+                                            'وارد کردن مانده واقعی')),
                                   ])));
                     }),
                 ]));

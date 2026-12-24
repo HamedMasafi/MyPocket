@@ -1,6 +1,6 @@
 import '../services/pocket_theme.dart';
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../services/sync_service.dart';
 
 class SyncScreen extends StatefulWidget {

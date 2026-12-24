@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../services/home_layout.dart';
 
 class HomeLayoutScreen extends StatelessWidget {
@@ -15,7 +15,7 @@ class HomeLayoutScreen extends StatelessWidget {
               return ReorderableListView(
                 buildDefaultDragHandles: false,
                 padding: const EdgeInsets.all(16),
-                onReorder: (oldIndex, newIndex) =>
+                onReorderItem: (oldIndex, newIndex) =>
                     HomeLayout.move(oldIndex + 1, newIndex + 1),
                 children: [
                   for (var i = 0; i < items.length; i++)

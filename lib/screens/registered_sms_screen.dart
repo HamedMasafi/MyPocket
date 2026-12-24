@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../data/entry_store.dart';
 import '../data/sms_store.dart';
 import '../models/entry.dart';
@@ -59,7 +59,8 @@ class _RegisteredSmsScreenState extends State<RegisteredSmsScreen> {
         body: loading
             ? const Center(child: CircularProgressIndicator())
             : error != null
-                ? Center(child: TextButton(onPressed: load, child: Text(error!)))
+                ? Center(
+                    child: TextButton(onPressed: load, child: Text(error!)))
                 : messages.isEmpty
                     ? const Center(child: Text('پیامک ثبت‌شده‌ای وجود ندارد.'))
                     : ListView(

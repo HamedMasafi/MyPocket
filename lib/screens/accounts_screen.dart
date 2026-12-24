@@ -2,7 +2,7 @@ import '../services/account_merge.dart';
 import 'account_merge_screen.dart';
 import '../services/pocket_theme.dart';
 import '../services/ids.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../data/account_store.dart';
 import '../models/finance_account.dart';

@@ -1,6 +1,6 @@
 import 'about_screen.dart';
 import 'home_layout_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../services/theme_mode.dart';
 import '../services/pocket_theme.dart';
 import '../services/bank_inbox.dart';

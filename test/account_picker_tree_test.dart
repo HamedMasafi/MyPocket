@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypocket/models/finance_account.dart';
 import 'package:mypocket/screens/transaction_pickers.dart';
@@ -65,7 +65,7 @@ void main() {
                     balances: const {'a': 1234567890, 'b': 987654321},
                     weekly: true,
                     smsSupported: true,
-                    pendingSms: 1,
+                    storedSms: 1,
                     onPeriodChanged: (_) {},
                     onTransactions: () {},
                     onRefresh: () async {},

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/finance_account.dart';
 import '../models/family_member.dart';
 import '../services/money_input.dart';
@@ -199,7 +199,7 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
                                   : () => setState(() => destination = null)),
                           DropdownButtonFormField<String>(
                               key: ValueKey(member),
-                              value: member,
+                              initialValue: member,
                               isExpanded: true,
                               decoration: const InputDecoration(
                                   labelText: 'عضو خانواده',

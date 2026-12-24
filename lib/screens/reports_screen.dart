@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../data/account_store.dart';
 import '../data/entry_store.dart';
@@ -263,9 +263,7 @@ class _AccountReportScreenState extends State<AccountReportScreen> {
     final selected = await showDialog<String>(
         context: context,
         builder: (_) => AccountPicker(
-            accounts: accounts,
-            selected: accountId,
-            title: 'انتخاب حساب'));
+            accounts: accounts, selected: accountId, title: 'انتخاب حساب'));
     if (selected != null && mounted) setState(() => accountId = selected);
   }
 
@@ -338,7 +336,7 @@ class _AccountReportScreenState extends State<AccountReportScreen> {
                                             const SizedBox(height: 12),
                                             DropdownButtonFormField<
                                                     AccountReportPeriod>(
-                                                value: period,
+                                                initialValue: period,
                                                 decoration:
                                                     const InputDecoration(
                                                         labelText:
@@ -359,8 +357,8 @@ class _AccountReportScreenState extends State<AccountReportScreen> {
                                                 ],
                                                 onChanged: (value) {
                                                   if (value != null)
-                                                    setState(() =>
-                                                        period = value);
+                                                    setState(
+                                                        () => period = value);
                                                 }),
                                           ]))),
                               Card(
@@ -377,7 +375,8 @@ class _AccountReportScreenState extends State<AccountReportScreen> {
                                             if (accountId == null)
                                               const Text(
                                                   'برای نمایش نمودار، حسابی انتخاب کنید.')
-                                            else if (report.receivedTotal == 0 &&
+                                            else if (report.receivedTotal ==
+                                                    0 &&
                                                 report.paidTotal == 0)
                                               const Text(
                                                   'تراکنشی در این بازه ثبت نشده است.')
@@ -397,8 +396,7 @@ class _AccountReportScreenState extends State<AccountReportScreen> {
                                                   spacing: 20,
                                                   children: [
                                                     _ChartLegend(
-                                                        color: theme
-                                                            .colorScheme
+                                                        color: theme.colorScheme
                                                             .tertiary,
                                                         label: 'دریافت'),
                                                     _ChartLegend(
@@ -441,8 +439,7 @@ class _AccountReportScreenState extends State<AccountReportScreen> {
                                                                   .textTheme
                                                                   .labelLarge
                                                                   ?.copyWith(
-                                                                      color: item.net <
-                                                                              0
+                                                                      color: item.net < 0
                                                                           ? theme
                                                                               .colorScheme
                                                                               .error
@@ -487,11 +484,11 @@ class _AccountActivityChart extends StatelessWidget {
       required this.expenseColor});
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-      builder: (context, constraints) {
-        final width =
-            math.max(constraints.maxWidth, report.items.length * 54.0)
-                .toDouble();
+  Widget build(BuildContext context) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final width = math
+            .max(constraints.maxWidth, report.items.length * 54.0)
+            .toDouble();
         return SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: SizedBox(
@@ -525,8 +522,7 @@ class _AccountActivityPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final maxAmount = items.fold<int>(
-        0, (maximum, item) {
+    final maxAmount = items.fold<int>(0, (maximum, item) {
       final amount = item.received > item.paid ? item.received : item.paid;
       return maximum > amount ? maximum : amount;
     });
@@ -550,8 +546,8 @@ class _AccountActivityPainter extends CustomPainter {
           Paint()..color = incomeColor);
       canvas.drawRRect(
           RRect.fromRectAndRadius(
-              Rect.fromLTWH(center + 1, baseline - paidHeight, barWidth,
-                  paidHeight),
+              Rect.fromLTWH(
+                  center + 1, baseline - paidHeight, barWidth, paidHeight),
               const Radius.circular(4)),
           Paint()..color = expenseColor);
     }

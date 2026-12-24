@@ -2,7 +2,7 @@ import '../services/pocket_theme.dart';
 import '../data/entry_store.dart';
 import '../models/entry.dart';
 import 'opening_balances_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shamsi_date/shamsi_date.dart';
 import '../data/fiscal_store.dart';
 import '../models/fiscal_year.dart';
