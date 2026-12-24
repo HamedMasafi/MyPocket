@@ -50,4 +50,17 @@ void main() {
 
     expect(await SmsStore().load(), isEmpty);
   });
+
+  test('counts stored messages and those received since a date', () async {
+    final today = DateTime(2026, 1, 2, 12);
+    await SmsStore().save([
+      StoredSms('older', 'bank', 'older', DateTime(2026, 1, 1, 23)),
+      StoredSms('today', 'bank', 'today', today),
+    ]);
+
+    final counts = await SmsStore().counts(since: DateTime(2026, 1, 2));
+
+    expect(counts.total, 2);
+    expect(counts.today, 1);
+  });
 }

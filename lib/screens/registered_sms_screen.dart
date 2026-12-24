@@ -13,7 +13,7 @@ class RegisteredSmsScreen extends StatefulWidget {
 }
 
 class _RegisteredSmsScreenState extends State<RegisteredSmsScreen> {
-  List<(StoredSms, Entry)> messages = [];
+  List<(StoredSms, Entry?)> messages = [];
   bool loading = true;
   String? error;
 
@@ -35,8 +35,9 @@ class _RegisteredSmsScreenState extends State<RegisteredSmsScreen> {
         setState(() {
           messages = [
             for (final sms in stored)
-              if (registered[sms.id] case final entry?)
-                (sms, entry)
+              if (registered.containsKey(sms.id) ||
+                  sms.id.startsWith('parmis-sms:'))
+                (sms, registered[sms.id])
           ];
           loading = false;
           error = null;
@@ -67,19 +68,23 @@ class _RegisteredSmsScreenState extends State<RegisteredSmsScreen> {
                           const PocketPageBanner(
                             title: 'پیامک‌های ثبت‌شده',
                             subtitle:
-                                'پیامک‌هایی که به تراکنش تبدیل شده‌اند در این فهرست هستند.',
+                                'پیامک‌های واردشده از پارمیس و پیامک‌های تبدیل‌شده به تراکنش در این فهرست هستند.',
                             icon: Icons.sms_rounded,
                           ),
                           for (final (sms, entry) in messages)
                             Card(
                               child: ListTile(
-                                leading: Icon(entry.kind == EntryKind.income
-                                    ? Icons.south_west_rounded
-                                    : Icons.north_east_rounded),
-                                title: Text(
-                                    '${entry.amountInRial ~/ 10} تومان · ${formatJalali(entry.date)}'),
+                                leading: Icon(entry == null
+                                    ? Icons.sms_rounded
+                                    : entry.kind == EntryKind.income
+                                        ? Icons.south_west_rounded
+                                        : Icons.north_east_rounded),
+                                title: Text(entry == null
+                                    ? formatJalali(sms.received)
+                                    : '${entry.amountInRial ~/ 10} تومان · ${formatJalali(entry.date)}'),
                                 subtitle: Text(
                                   [
+                                    if (entry == null) 'واردشده از پارمیس',
                                     if (sms.sender.isNotEmpty) sms.sender,
                                     sms.body,
                                   ].join('\n'),

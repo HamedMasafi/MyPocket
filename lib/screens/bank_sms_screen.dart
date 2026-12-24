@@ -15,6 +15,7 @@ import '../models/finance_account.dart';
 import 'transaction_pickers.dart';
 import 'transaction_screen.dart';
 import 'sms_review_screen.dart';
+import 'registered_sms_screen.dart';
 
 class BankSmsScreen extends StatefulWidget {
   const BankSmsScreen({super.key});
@@ -303,7 +304,18 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(title: const Text('پردازش پیامک‌های بانکی')),
+      appBar: AppBar(
+        title: const Text('پردازش پیامک‌های بانکی'),
+        actions: [
+          IconButton(
+            tooltip: 'پیامک‌های ثبت‌شده',
+            icon: const Icon(Icons.mark_email_read_outlined),
+            onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                    builder: (_) => const RegisteredSmsScreen())),
+          ),
+        ],
+      ),
       body: !BankInbox.supported
           ? Center(
               child: Column(mainAxisSize: MainAxisSize.min, children: [

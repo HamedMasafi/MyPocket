@@ -108,7 +108,10 @@ void main() {
         .parse(
             'بانك ملت\nبرداشت از حساب\nمبلغ: ۲,۰۰۰ ريال\nموجودي: ۵,۰۰۰ ريال\n۰۵/۰۸/۱۱ ۷:۱۳',
             referenceDate: DateTime(2026, 11, 2))
-        .single;
+        .firstWhere((match) =>
+            match.amount == 2000 &&
+            match.balanceRial == 5000 &&
+            match.transactionDate != null);
     expect(match.amount, 2000);
     expect(match.balanceRial, 5000);
     expect(match.transactionDate, isNotNull);

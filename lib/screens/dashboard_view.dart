@@ -19,7 +19,7 @@ class DashboardView extends StatelessWidget {
   final List<FinanceAccount> banks;
   final Map<String, int> balances;
   final bool weekly, smsSupported;
-  final int? pendingSms, pendingSmsToday;
+  final int? storedSms, storedSmsToday;
   final ValueChanged<bool> onPeriodChanged;
   final VoidCallback onTransactions;
   final Future<void> Function() onRefresh;
@@ -38,8 +38,8 @@ class DashboardView extends StatelessWidget {
     required this.balances,
     required this.weekly,
     this.smsSupported = true,
-    required this.pendingSms,
-    this.pendingSmsToday,
+    required this.storedSms,
+    this.storedSmsToday,
     required this.onPeriodChanged,
     required this.onTransactions,
     required this.onRefresh,
@@ -176,9 +176,9 @@ class DashboardView extends StatelessWidget {
           children: [
             if (smsSupported)
               Row(children: [
-                metric('کل پردازش‌نشده', pendingSms),
+                metric('کل پیامک‌های ذخیره‌شده', storedSms),
                 const SizedBox(width: 10),
-                metric('امروز', pendingSmsToday),
+                metric('امروز', storedSmsToday),
               ])
             else
               Text(

@@ -13,6 +13,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'data/account_store.dart';
 import 'data/entry_store.dart';
 import 'data/fiscal_store.dart';
+import 'data/sms_store.dart';
 import 'models/entry.dart';
 import 'models/finance_account.dart';
 import 'screens/settings_screen.dart';
@@ -74,7 +75,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
   bool loading = true, weekly = true, busy = false;
   int monthOffset = 0;
   String? error;
-  int? pendingSms, pendingSmsToday;
+  int? storedSms, storedSmsToday;
   bool checkingSms = false;
   @override
   void initState() {
@@ -86,23 +87,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (!BankInbox.supported || checkingSms) return;
     checkingSms = true;
     try {
-      final pending = await BankInbox().pending(await EntryStore().load());
+      final now = DateTime.now();
+      final counts = await SmsStore().counts(
+          since: DateTime(now.year, now.month, now.day));
       if (mounted)
         setState(() {
-          pendingSms = pending.length;
-          final now = DateTime.now();
-          pendingSmsToday = pending.where((message) {
-            final received = message.received;
-            return received.year == now.year &&
-                received.month == now.month &&
-                received.day == now.day;
-          }).length;
+          storedSms = counts.total;
+          storedSmsToday = counts.today;
         });
     } catch (_) {
       if (mounted)
         setState(() {
-          pendingSms = null;
-          pendingSmsToday = null;
+          storedSms = null;
+          storedSmsToday = null;
         });
     } finally {
       checkingSms = false;
@@ -246,8 +243,8 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   onBankAction: (kind, id) =>
                       add(requestedKind: kind, bankId: id),
                   smsSupported: BankInbox.supported,
-                  pendingSms: pendingSms,
-                  pendingSmsToday: pendingSmsToday,
+                  storedSms: storedSms,
+                  storedSmsToday: storedSmsToday,
                   onRefresh: load,
                 ),
     );

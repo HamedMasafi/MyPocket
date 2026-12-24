@@ -119,4 +119,12 @@ class SmsStore {
             DateTime.fromMillisecondsSinceEpoch(row['received_at'] as int)))
         .toList();
   }
+
+  Future<({int total, int today})> counts({required DateTime since}) async {
+    final db = await database;
+    final row = db.select(
+        'SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN received_at >= ? THEN 1 ELSE 0 END), 0) AS today FROM sms_messages',
+        [since.millisecondsSinceEpoch]).single;
+    return (total: row['total'] as int, today: row['today'] as int);
+  }
 }
