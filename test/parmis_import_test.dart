@@ -65,8 +65,39 @@ void main() {
       expect(plan.smsMessages.single.id, startsWith('parmis-sms:7:'));
       expect(plan.smsMessages.single.sender, 'بانک نمونه');
       expect(plan.smsMessages.single.body, 'واریز ۱۰۰۰ ریال');
+      expect(plan.smsMessages.single.registered, isTrue);
       expect(plan.smsMessages.single.received,
           Jalali(1405, 8, 11, 7, 13).toDateTime());
+    } finally {
+      dir.deleteSync(recursive: true);
+    }
+  });
+
+  test('Parmis SMS registration status is imported when available', () {
+    final dir = Directory.systemTemp.createTempSync('mypocket-sms-status-');
+    final path = '${dir.path}/fixture.par';
+    final db = sqlite3.open(path);
+    db.execute(
+        'CREATE TABLE accounts (Ac_id INTEGER, Ac_parent_id INTEGER, Ac_title TEXT, Ac_payable INTEGER, Ac_recivable INTEGER)');
+    db.execute('CREATE TABLE Bank (id INTEGER, Bank_name TEXT)');
+    db.execute(
+        'CREATE TABLE BankAccounts (BAc_ac_id INTEGER, BAc_account_cod TEXT, BAc_cart_number TEXT, BAc_bank_id INTEGER)');
+    db.execute(
+        'CREATE TABLE Activity (Act_id INTEGER, Act_date TEXT, Act_time TEXT, Act_amount REAL, Act_pay_Root_id INTEGER, Act_rec_Root_id INTEGER, Act_accPay_id INTEGER, Act_accRecive_id INTEGER, Act_pay_Subacc_id INTEGER, Act_rec_Subacc_id INTEGER, Act_info TEXT)');
+    db.execute(
+        'CREATE TABLE smsTable (SMSID INTEGER, BankName TEXT, Content TEXT, Date TEXT, IsRegistered INTEGER)');
+    db.execute(
+        "INSERT INTO smsTable VALUES (7,'بانک نمونه','ثبت‌شده','1405/08/11',1),(8,'بانک نمونه','ثبت‌نشده','1405/08/12',0)");
+    db.close();
+    try {
+      final plan = ParmisImporter().inspect(path, ParmisUnit.rial);
+      expect(plan.smsMessages.firstWhere((sms) => sms.body == 'ثبت‌شده').registered,
+          isTrue);
+      expect(
+          plan.smsMessages
+              .firstWhere((sms) => sms.body == 'ثبت‌نشده')
+              .registered,
+          isFalse);
     } finally {
       dir.deleteSync(recursive: true);
     }

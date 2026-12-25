@@ -150,7 +150,7 @@ class DashboardView extends StatelessWidget {
 
   Widget smsCard(BuildContext context) {
     final theme = Theme.of(context);
-    String count(int? value) => value == null ? '—' : displayToman(value * 10);
+    String count(int? value) => value?.toString() ?? '—';
     Widget metric(String label, int? value) => Expanded(
           child: Container(
             padding: const EdgeInsets.all(12),
@@ -176,9 +176,9 @@ class DashboardView extends StatelessWidget {
           children: [
             if (smsSupported)
               Row(children: [
-                metric('کل پیامک‌های ذخیره‌شده', storedSms),
+                metric('پیامک‌های ثبت‌نشده', storedSms),
                 const SizedBox(width: 10),
-                metric('امروز', storedSmsToday),
+                metric('ثبت‌نشده امروز', storedSmsToday),
               ])
             else
               Text(

@@ -370,6 +370,22 @@ class ParmisImporter {
         ]);
         final idColumn =
             column(['id', 'smsid', 'messageid', 'uniqueid', 'rowid']);
+        final statusColumn = column([
+          'registered',
+          'isregistered',
+          'processed',
+          'isprocessed',
+          'saved',
+          'issaved',
+          'recorded',
+          'isrecorded',
+          'used',
+          'isused',
+          'status',
+          'smsstatus',
+          'state',
+          'smsstate'
+        ]);
         if (contentColumn == null) {
           warnings.add('ساختار پیامک‌های پشتیبان پارمیس پشتیبانی نمی‌شود.');
         } else {
@@ -418,14 +434,97 @@ class ParmisImporter {
           final quotedId = idColumn == null
               ? null
               : '"${idColumn.replaceAll('"', '""')}"';
+          final quotedStatus = statusColumn == null
+              ? null
+              : '"${statusColumn.replaceAll('"', '""')}"';
           final selected = [
             if (quotedId != null) '$quotedId AS imported_id',
+            if (quotedStatus != null) '$quotedStatus AS imported_status',
             if (quotedSender != null) '$quotedSender AS imported_sender',
             '$quotedContent AS imported_body',
             if (quotedDate != null) '$quotedDate AS imported_date',
           ].join(', ');
           final smsRows = db.select('SELECT $selected FROM "smsTable"');
           var missingSmsDate = false;
+          var unknownSmsStatus = false;
+          bool? registeredSms(Object? value) {
+            final normalizedStatusColumn =
+                statusColumn?.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+            final explicitBoolean = !const {
+              'status',
+              'smsstatus',
+              'state',
+              'smsstate'
+            }.contains(normalizedStatusColumn);
+            if (value is bool) return value;
+            if (value is num && explicitBoolean) {
+              if (value == 1) return true;
+              if (value == 0) return false;
+            }
+            final rawValue = value?.toString().trim() ?? '';
+            final normalizedValue = value
+                    ?.toString()
+                    .trim()
+                    .toLowerCase()
+                    .replaceAll(RegExp(r'[^a-z0-9]'), '') ??
+                '';
+            final persianValue =
+                rawValue.replaceAll(RegExp(r'[\s\u0640\u200c\u200f-]'), '');
+            if (const {'ثبتشده', 'واردشده', 'ذخیرهشده', 'بله', 'آری'}
+                .contains(persianValue)) {
+              return true;
+            }
+            if (const {
+              'ثبتنشده',
+              'واردنشده',
+              'ذخیرهنشده',
+              'درانتظار',
+              'خیر'
+            }.contains(persianValue)) {
+              return false;
+            }
+            if (normalizedValue.isEmpty) return null;
+            if (explicitBoolean) {
+              if (normalizedValue == '1' ||
+                  const {'true', 'yes', 'y'}.contains(normalizedValue)) {
+                return true;
+              }
+              if (normalizedValue == '0' ||
+                  const {'false', 'no', 'n'}.contains(normalizedValue)) {
+                return false;
+              }
+            }
+            if (const {
+              'registered',
+              'recorded',
+              'processed',
+              'converted',
+              'saved',
+              'used',
+              'linked'
+            }.contains(normalizedValue)) {
+              return true;
+            }
+            if (const {
+              'unregistered',
+              'notregistered',
+              'unrecorded',
+              'notrecorded',
+              'unprocessed',
+              'notprocessed',
+              'pending',
+              'new',
+              'unsaved',
+              'notused',
+              'unused',
+              'unlinked',
+              'notlinked'
+            }.contains(normalizedValue)) {
+              return false;
+            }
+            return null;
+          }
+
           for (var index = 0; index < smsRows.length; index++) {
             final row = smsRows[index];
             final received =
@@ -436,6 +535,11 @@ class ParmisImporter {
             final sourceId = quotedId == null
                 ? '$index'
                 : row['imported_id']?.toString() ?? '$index';
+            final status =
+                registeredSms(quotedStatus == null ? null : row['imported_status']);
+            if (quotedStatus != null && status == null) {
+              unknownSmsStatus = true;
+            }
             smsMessages.add(StoredSms(
               'parmis-sms:$sourceId:${storedReceived.millisecondsSinceEpoch}',
               quotedSender == null
@@ -443,11 +547,16 @@ class ParmisImporter {
                   : row['imported_sender']?.toString() ?? '',
               row['imported_body']?.toString() ?? '',
               storedReceived,
+              registered: status ?? true,
             ));
           }
           if (missingSmsDate) {
             warnings.add(
                 'تاریخ دریافت برخی پیامک‌ها خوانده نشد و نامشخص ثبت شد.');
+          }
+          if (unknownSmsStatus) {
+            warnings.add(
+                'وضعیت ثبت برخی پیامک‌ها از پشتیبان قابل تشخیص نبود و ثبت‌شده در نظر گرفته شد.');
           }
         }
       }

@@ -36,9 +36,6 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
   void initState() {
     super.initState();
     start = DateTime(1970);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) search(importDevice: false);
-    });
   }
 
   Future<void> identify() async {
@@ -265,6 +262,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
       final entries = await EntryStore().load();
       if (!entries.any((e) => e.smsId == message.id))
         await EntryStore().save([...entries, result]);
+      await SmsStore().setRegistered(message.id, true);
       if (mounted) await search(importDevice: false);
     } catch (_) {
       if (mounted) setState(() => error = 'ذخیره تراکنش ناموفق بود.');
@@ -332,7 +330,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                 icon: Icons.sms_rounded,
               ),
               const Text(
-                  'فهرست از پیامک‌های ذخیره‌شده در برنامه است؛ برای دریافت پیامک‌های جدید، شناسایی را آغاز کنید.'),
+                  'برای شروع، بازه را انتخاب کنید. پیامک‌های دستگاه فقط پس از زدن «شناسایی» خوانده می‌شوند.'),
               FilledButton.icon(
                   onPressed: busy ? null : identify,
                   icon: const Icon(Icons.manage_search_rounded),

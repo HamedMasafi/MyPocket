@@ -4,8 +4,10 @@ import 'package:sqlite3/sqlite3.dart';
 class StoredSms {
   final String id, sender, body;
   final DateTime received;
+  final bool registered;
 
-  const StoredSms(this.id, this.sender, this.body, this.received);
+  const StoredSms(this.id, this.sender, this.body, this.received,
+      {this.registered = false});
 }
 
 class SmsStore {
@@ -29,6 +31,16 @@ class SmsStore {
     db.execute(
         'CREATE TABLE IF NOT EXISTS sms_messages (id TEXT PRIMARY KEY, sender TEXT NOT NULL, body TEXT NOT NULL, received_at INTEGER NOT NULL)');
     db.execute('CREATE TABLE IF NOT EXISTS deleted_sms (id TEXT PRIMARY KEY)');
+    final columns = db
+        .select('PRAGMA table_info("sms_messages")')
+        .map((row) => row['name'] as String)
+        .toSet();
+    if (!columns.contains('registered')) {
+      db.execute(
+          'ALTER TABLE sms_messages ADD COLUMN registered INTEGER NOT NULL DEFAULT 0');
+      db.execute(
+          "UPDATE sms_messages SET registered = 1 WHERE id LIKE 'parmis-sms:%'");
+    }
     return db;
   }
 
@@ -36,7 +48,7 @@ class SmsStore {
     if (messages.isEmpty) return;
     final db = await database;
     final insert = db.prepare(
-        'INSERT INTO sms_messages (id, sender, body, received_at) SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM deleted_sms WHERE id = ?) ON CONFLICT(id) DO UPDATE SET sender = excluded.sender, body = excluded.body, received_at = excluded.received_at');
+        'INSERT INTO sms_messages (id, sender, body, received_at, registered) SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM deleted_sms WHERE id = ?) ON CONFLICT(id) DO UPDATE SET sender = excluded.sender, body = excluded.body, received_at = excluded.received_at');
     db.execute('BEGIN');
     try {
       for (final message in messages) {
@@ -45,6 +57,7 @@ class SmsStore {
           message.sender,
           message.body,
           message.received.millisecondsSinceEpoch,
+          message.registered ? 1 : 0,
           message.id,
         ]);
       }
@@ -60,7 +73,7 @@ class SmsStore {
   Future<void> replaceAll(List<StoredSms> messages) async {
     final db = await database;
     final insert = db.prepare(
-        'INSERT INTO sms_messages (id, sender, body, received_at) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET sender = excluded.sender, body = excluded.body, received_at = excluded.received_at');
+        'INSERT INTO sms_messages (id, sender, body, received_at, registered) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET sender = excluded.sender, body = excluded.body, received_at = excluded.received_at, registered = excluded.registered');
     db.execute('BEGIN');
     try {
       db.execute('DELETE FROM sms_messages');
@@ -71,6 +84,7 @@ class SmsStore {
           message.sender,
           message.body,
           message.received.millisecondsSinceEpoch,
+          message.registered ? 1 : 0,
         ]);
       }
       db.execute('COMMIT');
@@ -80,6 +94,12 @@ class SmsStore {
     } finally {
       insert.close();
     }
+  }
+
+  Future<void> setRegistered(String id, bool registered) async {
+    final db = await database;
+    db.execute('UPDATE sms_messages SET registered = ? WHERE id = ?',
+        [registered ? 1 : 0, id]);
   }
 
   Future<void> delete(String id) async {
@@ -95,10 +115,15 @@ class SmsStore {
     }
   }
 
-  Future<List<StoredSms>> load({DateTime? start, DateTime? end}) async {
+  Future<List<StoredSms>> load(
+      {DateTime? start, DateTime? end, bool? registered}) async {
     final db = await database;
     final conditions = <String>[];
     final values = <Object>[];
+    if (registered != null) {
+      conditions.add('registered = ?');
+      values.add(registered ? 1 : 0);
+    }
     if (start != null) {
       conditions.add('received_at >= ?');
       values.add(start.millisecondsSinceEpoch);
@@ -110,21 +135,39 @@ class SmsStore {
     final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
     return db
         .select(
-            'SELECT id, sender, body, received_at FROM sms_messages $where ORDER BY received_at DESC',
+            'SELECT id, sender, body, received_at, registered FROM sms_messages $where ORDER BY received_at DESC',
             values)
         .map((row) => StoredSms(
             row['id'] as String,
             row['sender'] as String,
             row['body'] as String,
-            DateTime.fromMillisecondsSinceEpoch(row['received_at'] as int)))
+            DateTime.fromMillisecondsSinceEpoch(row['received_at'] as int),
+            registered: row['registered'] == 1))
         .toList();
   }
 
-  Future<({int total, int today})> counts({required DateTime since}) async {
+  Future<({int total, int today})> counts(
+      {required DateTime since,
+      bool? registered,
+      Set<String> excludedIds = const {}}) async {
     final db = await database;
-    final row = db.select(
-        'SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN received_at >= ? THEN 1 ELSE 0 END), 0) AS today FROM sms_messages',
-        [since.millisecondsSinceEpoch]).single;
+    final conditions = <String>[];
+    final values = <Object>[];
+    if (registered != null) {
+      conditions.add('registered = ?');
+      values.add(registered ? 1 : 0);
+    }
+    if (excludedIds.isNotEmpty) {
+      conditions.add(
+          'id NOT IN (${List.filled(excludedIds.length, '?').join(', ')})');
+      values.addAll(excludedIds);
+    }
+    final where = conditions.isEmpty ? '' : 'WHERE ${conditions.join(' AND ')}';
+    final row = db
+        .select(
+            'SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN received_at >= ? THEN 1 ELSE 0 END), 0) AS today FROM sms_messages $where',
+            [since.millisecondsSinceEpoch, ...values])
+        .single;
     return (total: row['total'] as int, today: row['today'] as int);
   }
 }

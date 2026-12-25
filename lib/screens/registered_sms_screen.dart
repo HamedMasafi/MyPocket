@@ -35,8 +35,7 @@ class _RegisteredSmsScreenState extends State<RegisteredSmsScreen> {
         setState(() {
           messages = [
             for (final sms in stored)
-              if (registered.containsKey(sms.id) ||
-                  sms.id.startsWith('parmis-sms:'))
+              if (sms.registered || registered.containsKey(sms.id))
                 (sms, registered[sms.id])
           ];
           loading = false;

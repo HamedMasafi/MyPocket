@@ -78,13 +78,19 @@ class _LedgerScreenState extends State<LedgerScreen> {
     load();
   }
 
-  Future<void> refreshSms() async {
+  Future<void> refreshSms({List<Entry>? entries}) async {
     if (!BankInbox.supported || checkingSms) return;
     checkingSms = true;
     try {
       final now = DateTime.now();
       final counts = await SmsStore()
-          .counts(since: DateTime(now.year, now.month, now.day));
+          .counts(
+              since: DateTime(now.year, now.month, now.day),
+              registered: false,
+              excludedIds: {
+                for (final entry in entries ?? this.entries)
+                  if (entry.smsId != null) entry.smsId!
+              });
       if (mounted)
         setState(() {
           storedSms = counts.total;
@@ -106,7 +112,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       final a = await AccountStore().load();
       final e = await EntryStore().load();
       final y = await FiscalStore().load();
-      if (BankInbox.supported) refreshSms();
+      if (BankInbox.supported) refreshSms(entries: e);
       if (mounted)
         setState(() {
           accounts = a;
