@@ -139,8 +139,8 @@ class EntryStore {
           }
         }
       } finally {
-        entryStmt.dispose();
-        memberStmt.dispose();
+        entryStmt.close();
+        memberStmt.close();
       }
 
       db.execute('COMMIT');

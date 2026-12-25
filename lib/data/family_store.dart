@@ -70,7 +70,7 @@ class FamilyStore {
             ]);
           }
         } finally {
-          stmt.dispose();
+          stmt.close();
         }
       }
 
@@ -121,7 +121,7 @@ class FamilyStore {
           ]);
         }
       } finally {
-        stmt.dispose();
+        stmt.close();
       }
 
       db.execute('COMMIT');
