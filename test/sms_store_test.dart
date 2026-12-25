@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:sqlite3/sqlite3.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypocket/data/sms_store.dart';
@@ -62,5 +64,56 @@ void main() {
 
     expect(counts.total, 2);
     expect(counts.today, 1);
+  });
+
+  test('registered Parmis messages are excluded from pending counts and inbox',
+      () async {
+    final received = DateTime(2026, 1, 2, 12);
+    await SmsStore().save([
+      StoredSms('pending', 'bank', 'text', received),
+      StoredSms('registered', 'bank', 'text', received, registered: true),
+    ]);
+
+    final pending = await SmsStore().load(registered: false);
+    final counts = await SmsStore().counts(
+        since: DateTime(2026, 1, 2), registered: false);
+
+    expect(pending.map((sms) => sms.id), ['pending']);
+    expect(counts.total, 1);
+    expect(counts.today, 1);
+  });
+
+  test('counts exclude messages linked to a registered transaction', () async {
+    await SmsStore().save([
+      StoredSms('pending', 'bank', 'text', DateTime(2026, 1, 2)),
+      StoredSms('linked', 'bank', 'text', DateTime(2026, 1, 2)),
+    ]);
+
+    final counts = await SmsStore().counts(
+        since: DateTime(2026, 1, 2),
+        registered: false,
+        excludedIds: {'linked'});
+
+    expect(counts.total, 1);
+  });
+
+  test('migration treats existing Parmis messages as registered', () async {
+    final dir = Directory.systemTemp.createTempSync('mypocket-sms-migration-');
+    final path = '${dir.path}/data.db';
+    final db = sqlite3.open(path);
+    db.execute(
+        'CREATE TABLE sms_messages (id TEXT PRIMARY KEY, sender TEXT NOT NULL, body TEXT NOT NULL, received_at INTEGER NOT NULL)');
+    db.execute(
+        "INSERT INTO sms_messages VALUES ('parmis-sms:7:1','bank','text',1)");
+    db.close();
+    SmsStore.testPath = path;
+
+    try {
+      final messages = await SmsStore().load();
+      expect(messages.single.registered, isTrue);
+    } finally {
+      await SmsStore.closeForTests();
+      dir.deleteSync(recursive: true);
+    }
   });
 }
