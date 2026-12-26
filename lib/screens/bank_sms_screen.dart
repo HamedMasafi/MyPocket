@@ -7,6 +7,7 @@ import '../services/bank_inbox.dart';
 import '../services/bank_catalog.dart';
 import '../services/sms_bank_catalog.dart';
 import '../services/persian_calendar.dart';
+import '../services/transaction_view.dart' show persianDigits;
 import '../data/entry_store.dart';
 import '../data/sms_store.dart';
 import '../data/account_store.dart';
@@ -29,6 +30,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
   DateTime start = DateTime.now();
   List<BankMessage> messages = [];
   Map<String, String> selectedKinds = {};
+  final Set<DateTime> collapsed = {};
   bool busy = false, searched = false;
   String? error;
 
@@ -36,6 +38,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
   void initState() {
     super.initState();
     start = DateTime(1970);
+    search(importDevice: false);
   }
 
   Future<void> identify() async {
@@ -262,7 +265,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
       final entries = await EntryStore().load();
       if (!entries.any((e) => e.smsId == message.id))
         await EntryStore().save([...entries, result]);
-      await SmsStore().setRegistered(message.id, true);
+      await SmsStore().setStatus(message.id, SmsStatus.registered);
       if (mounted) await search(importDevice: false);
     } catch (_) {
       if (mounted) setState(() => error = 'ذخیره تراکنش ناموفق بود.');
@@ -300,46 +303,110 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
     }
   }
 
+  Widget dayHeader(DateTime day, int count) {
+    const weekdays = [
+      'دوشنبه',
+      'سه‌شنبه',
+      'چهارشنبه',
+      'پنجشنبه',
+      'جمعه',
+      'شنبه',
+      'یکشنبه'
+    ];
+    return InkWell(
+        onTap: () => setState(() {
+              if (!collapsed.remove(day)) collapsed.add(day);
+            }),
+        child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Semantics(
+                header: true,
+                child: Row(children: [
+                  Icon(Icons.calendar_today_outlined,
+                      size: 18, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(
+                          '${weekdays[day.weekday - 1]}، ${formatJalali(day)}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700))),
+                  Icon(collapsed.contains(day)
+                      ? Icons.expand_more
+                      : Icons.expand_less),
+                  Text('${persianDigits(count.toString())} مورد'),
+                ]))));
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-      appBar: AppBar(
-        title: const Text('پردازش پیامک‌های بانکی'),
-        actions: [
-          IconButton(
-            tooltip: 'پیامک‌های ثبت‌شده',
-            icon: const Icon(Icons.mark_email_read_outlined),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                builder: (_) => const RegisteredSmsScreen())),
-          ),
-        ],
-      ),
-      body: !BankInbox.supported
-          ? Center(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Text('خواندن خودکار پیامک در این پلتفرم در دسترس نیست.'),
-              TextButton(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const SmsReviewScreen())),
-                  child: const Text('بررسی دستی متن پیامک')),
-            ]))
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              const PocketPageBanner(
-                title: 'پردازش پیامک‌ها',
-                subtitle:
-                    'بازه زمانی را انتخاب کنید و تراکنش‌های بانکی را بررسی کنید.',
-                icon: Icons.sms_rounded,
+  Widget build(BuildContext context) {
+    final grouped = <DateTime, List<BankMessage>>{};
+    for (final message in messages) {
+      final day = DateTime(
+          message.received.year, message.received.month, message.received.day);
+      grouped.putIfAbsent(day, () => []).add(message);
+    }
+    final groups = grouped.entries.toList()
+      ..sort((a, b) => b.key.compareTo(a.key));
+    final days = groups.map((group) => group.key).toSet();
+    final allCollapsed = days.isNotEmpty && days.every(collapsed.contains);
+    return Scaffold(
+        appBar: AppBar(
+          title: const Text('پردازش پیامک‌های بانکی'),
+          actions: [
+            if (groups.isNotEmpty)
+              IconButton(
+                tooltip: allCollapsed ? 'باز کردن همه' : 'بستن همه',
+                icon:
+                    Icon(allCollapsed ? Icons.unfold_more : Icons.unfold_less),
+                onPressed: () => setState(() {
+                  if (allCollapsed) {
+                    collapsed.removeAll(days);
+                  } else {
+                    collapsed.addAll(days);
+                  }
+                }),
               ),
-              const Text(
-                  'برای شروع، بازه را انتخاب کنید. پیامک‌های دستگاه فقط پس از زدن «شناسایی» خوانده می‌شوند.'),
-              FilledButton.icon(
-                  onPressed: busy ? null : identify,
-                  icon: const Icon(Icons.manage_search_rounded),
-                  label: const Text('شناسایی')),
-              if (busy) const LinearProgressIndicator(),
-              if (error != null) Text(error!),
-              if (searched && messages.isEmpty)
-                const Text('پیامک بانکی ثبت‌نشده‌ای در این بازه نیست.'),
-              for (final m in messages)
+            IconButton(
+              tooltip: 'پیامک‌های ثبت‌شده',
+              icon: const Icon(Icons.mark_email_read_outlined),
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => const RegisteredSmsScreen())),
+            ),
+          ],
+        ),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          const PocketPageBanner(
+            title: 'پردازش پیامک‌ها',
+            subtitle: 'پیامک‌های ذخیره‌شده را بررسی کنید.',
+            // subtitle: BankInbox.supported
+            //     ? 'پیامک‌های ذخیره‌شده را بررسی کنید یا پیامک‌های دستگاه را شناسایی کنید.'
+            //     : 'پیامک‌های ذخیره‌شده را بررسی کنید یا متن پیامک را دستی وارد کنید.',
+            icon: Icons.sms_rounded,
+          ),
+          if (BankInbox.supported) ...[
+            const Text(
+                'پیامک‌های دستگاه فقط پس از زدن «شناسایی» خوانده می‌شوند.'),
+            FilledButton.icon(
+                onPressed: busy ? null : identify,
+                icon: const Icon(Icons.manage_search_rounded),
+                label: const Text('شناسایی پیامک‌های دستگاه')),
+          ] else
+            OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SmsReviewScreen())),
+                icon: const Icon(Icons.edit_note_rounded),
+                label: const Text('بررسی دستی متن پیامک')),
+          if (busy) const LinearProgressIndicator(),
+          if (error != null) Text(error!),
+          if (searched && messages.isEmpty)
+            const Text('پیامک بانکی ثبت‌نشده‌ای در این بازه نیست.'),
+          for (final group in groups) ...[
+            dayHeader(group.key, group.value.length),
+            if (!collapsed.contains(group.key))
+              for (final m in group.value)
                 Builder(builder: (context) {
                   final kind = selectedKinds[m.id] ?? m.match.kind;
                   final isIncome = kind == 'income';
@@ -407,5 +474,7 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                     ),
                   );
                 }),
-            ]));
+          ],
+        ]));
+  }
 }

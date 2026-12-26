@@ -6,7 +6,6 @@ import 'services/transaction_view.dart';
 import 'screens/dashboard_view.dart';
 import 'screens/pocket_navigation.dart';
 import 'screens/reports_screen.dart';
-import 'services/bank_inbox.dart';
 import 'screens/bank_sms_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'data/account_store.dart';
@@ -79,14 +78,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
   }
 
   Future<void> refreshSms({List<Entry>? entries}) async {
-    if (!BankInbox.supported || checkingSms) return;
+    if (checkingSms) return;
     checkingSms = true;
     try {
       final now = DateTime.now();
       final counts = await SmsStore()
           .counts(
               since: DateTime(now.year, now.month, now.day),
-              registered: false,
+              status: SmsStatus.pending,
               excludedIds: {
                 for (final entry in entries ?? this.entries)
                   if (entry.smsId != null) entry.smsId!
@@ -112,7 +111,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       final a = await AccountStore().load();
       final e = await EntryStore().load();
       final y = await FiscalStore().load();
-      if (BankInbox.supported) refreshSms(entries: e);
+      refreshSms(entries: e);
       if (mounted)
         setState(() {
           accounts = a;
@@ -243,7 +242,6 @@ class _LedgerScreenState extends State<LedgerScreen> {
                   onSms: () => open(const BankSmsScreen()),
                   onBankAction: (kind, id) =>
                       add(requestedKind: kind, bankId: id),
-                  smsSupported: BankInbox.supported,
                   storedSms: storedSms,
                   storedSmsToday: storedSmsToday,
                   onRefresh: load,

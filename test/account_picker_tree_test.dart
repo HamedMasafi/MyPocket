@@ -64,14 +64,17 @@ void main() {
                     banks: banks,
                     balances: const {'a': 1234567890, 'b': 987654321},
                     weekly: true,
-                    smsSupported: true,
                     storedSms: 1,
+                    storedSmsToday: 1,
                     onPeriodChanged: (_) {},
                     onTransactions: () {},
                     onRefresh: () async {},
                     onSms: () {},
                     onBankAction: (_, __) {})))));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('پیامک‌های ثبت‌نشده'));
+    expect(find.text('ثبت‌نشده امروز'), findsOneWidget);
+    expect(find.text('پردازش پیامک‌ها'), findsOneWidget);
     await tester.ensureVisible(find.text('بانک الف'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'بانک الف'));

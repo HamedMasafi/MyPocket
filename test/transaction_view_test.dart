@@ -1,8 +1,9 @@
-import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mypocket/data/account_store.dart';
+import 'package:mypocket/data/entry_store.dart';
+import 'package:mypocket/data/family_store.dart';
 import 'package:mypocket/models/entry.dart';
 import 'package:mypocket/models/finance_account.dart';
 import 'package:mypocket/screens/transaction_card.dart';
@@ -52,6 +53,18 @@ final transfer = Entry(
     destinationAccountId: 'b');
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AccountStore.testPath = ':memory:';
+    EntryStore.testPath = ':memory:';
+    FamilyStore.testPath = ':memory:';
+  });
+  tearDown(() async {
+    await AccountStore.closeForTests();
+    await EntryStore.closeForTests();
+    await FamilyStore.closeForTests();
+  });
+
   test('bank sides determine the displayed flow', () {
     expect(transactionFlow(payment, byId), TransactionFlow.payment);
     expect(transactionFlow(receipt, byId), TransactionFlow.receipt);
@@ -96,12 +109,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    SharedPreferences.setMockInitialValues({
-      AccountStore.treeKey:
-          jsonEncode(accounts.map((a) => a.toJson()).toList()),
-      'entries_v1': jsonEncode(
-          [payment, receipt, transfer].map((e) => e.toJson()).toList()),
-    });
+    await AccountStore().save(accounts);
+    await EntryStore().save([payment, receipt, transfer]);
     await tester.pumpWidget(const MaterialApp(home: TransactionsListScreen()));
     await tester.pumpAndSettle();
     expect(find.byType(TransactionCard), findsNWidgets(3));

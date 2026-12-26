@@ -1,7 +1,7 @@
 name: mypocket
 description: Personal finance manager
 publish_to: 'none'
-version: 0.3.0+16
+version: 0.3.1+19
 environment:
   sdk: '>=3.3.0 <4.0.0'
 dependencies:

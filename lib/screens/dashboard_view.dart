@@ -18,7 +18,7 @@ class DashboardView extends StatelessWidget {
   final Map<String, String> names;
   final List<FinanceAccount> banks;
   final Map<String, int> balances;
-  final bool weekly, smsSupported;
+  final bool weekly;
   final int? storedSms, storedSmsToday;
   final ValueChanged<bool> onPeriodChanged;
   final VoidCallback onTransactions;
@@ -37,7 +37,6 @@ class DashboardView extends StatelessWidget {
     required this.banks,
     required this.balances,
     required this.weekly,
-    this.smsSupported = true,
     required this.storedSms,
     this.storedSmsToday,
     required this.onPeriodChanged,
@@ -174,32 +173,23 @@ class DashboardView extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (smsSupported)
-              Row(children: [
-                metric('پیامک‌های ثبت‌نشده', storedSms),
-                const SizedBox(width: 10),
-                metric('ثبت‌نشده امروز', storedSmsToday),
-              ])
-            else
-              Text(
-                  'شمارش پیامک‌های ذخیره‌شده روی دستگاه در دسکتاپ در دسترس نیست.',
-                  style: theme.textTheme.bodyMedium
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            if (smsSupported) ...[
-              const SizedBox(height: 8),
-              Text(
-                  'شمارش از پایگاه داده برنامه است؛ برای افزودن پیامک‌های جدید، صفحه پردازش را باز کنید.',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ],
+            Row(children: [
+              metric('پیامک‌های ثبت‌نشده', storedSms),
+              const SizedBox(width: 10),
+              metric('ثبت‌نشده امروز', storedSmsToday),
+            ]),
+            const SizedBox(height: 8),
+            Text(
+                'شمارش از پایگاه داده برنامه است؛ برای افزودن پیامک‌های جدید، صفحه پردازش را باز کنید.',
+                style: theme.textTheme.bodySmall
+                    ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 12),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: FilledButton.tonalIcon(
                 onPressed: onSms,
                 icon: const Icon(Icons.sms_rounded),
-                label:
-                    Text(smsSupported ? 'پردازش پیامک‌ها' : 'بررسی دستی پیامک'),
+                label: const Text('پردازش پیامک‌ها'),
               ),
             ),
           ],

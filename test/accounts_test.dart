@@ -6,8 +6,13 @@ import 'package:mypocket/screens/accounts_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('fixed roots and account storage', () async {
+  setUp(() {
     SharedPreferences.setMockInitialValues({});
+    AccountStore.testPath = ':memory:';
+  });
+  tearDown(AccountStore.closeForTests);
+
+  test('fixed roots and account storage', () async {
     final store = AccountStore();
     final roots = await store.load();
     expect(roots.where((a) => a.isRoot).length, accountRoots.length);

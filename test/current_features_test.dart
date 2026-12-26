@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:mypocket/data/bank_observation_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -23,10 +21,18 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    AccountStore.testPath = ':memory:';
+    EntryStore.testPath = ':memory:';
+    FamilyStore.testPath = ':memory:';
+    FiscalStore.testPath = ':memory:';
     BankObservationStore.testPath = ':memory:';
     SmsStore.testPath = ':memory:';
   });
   tearDown(() async {
+    await AccountStore.closeForTests();
+    await EntryStore.closeForTests();
+    await FamilyStore.closeForTests();
+    await FiscalStore.closeForTests();
     await BankObservationStore.closeForTests();
     await SmsStore.closeForTests();
   });
@@ -58,12 +64,8 @@ void main() {
     expect((await SmsStore().load()).single.body, 'text');
   });
   test('existing account trees gain the asset root', () async {
-    SharedPreferences.setMockInitialValues({
-      AccountStore.treeKey: jsonEncode(accountRoots
-          .where((account) => account.id != 'asset')
-          .map((a) => a.toJson())
-          .toList()),
-    });
+    await AccountStore().save(
+        accountRoots.where((account) => account.id != 'asset').toList());
     expect((await AccountStore().load()).any((a) => a.id == 'asset'), isTrue);
   });
   test('restore replaces rather than merges', () async {

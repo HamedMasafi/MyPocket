@@ -70,7 +70,7 @@ class BankInbox {
     final messages = await SmsStore().load(
       start: start,
       end: end == null ? null : end.add(const Duration(seconds: 1)),
-      registered: false,
+      status: SmsStatus.pending,
     );
     return classify([
       for (final message in messages)

@@ -51,6 +51,8 @@ void main() {
     await SmsStore().save([sms]);
 
     expect(await SmsStore().load(), isEmpty);
+    expect((await SmsStore().load(status: SmsStatus.deleted)).single.status,
+        SmsStatus.deleted);
   });
 
   test('counts stored messages and those received since a date', () async {
@@ -71,12 +73,13 @@ void main() {
     final received = DateTime(2026, 1, 2, 12);
     await SmsStore().save([
       StoredSms('pending', 'bank', 'text', received),
-      StoredSms('registered', 'bank', 'text', received, registered: true),
+      StoredSms('registered', 'bank', 'text', received,
+          status: SmsStatus.registered),
     ]);
 
-    final pending = await SmsStore().load(registered: false);
+    final pending = await SmsStore().load(status: SmsStatus.pending);
     final counts = await SmsStore().counts(
-        since: DateTime(2026, 1, 2), registered: false);
+        since: DateTime(2026, 1, 2), status: SmsStatus.pending);
 
     expect(pending.map((sms) => sms.id), ['pending']);
     expect(counts.total, 1);
@@ -91,7 +94,7 @@ void main() {
 
     final counts = await SmsStore().counts(
         since: DateTime(2026, 1, 2),
-        registered: false,
+        status: SmsStatus.pending,
         excludedIds: {'linked'});
 
     expect(counts.total, 1);
@@ -110,7 +113,33 @@ void main() {
 
     try {
       final messages = await SmsStore().load();
-      expect(messages.single.registered, isTrue);
+      expect(messages.single.status, SmsStatus.registered);
+    } finally {
+      await SmsStore.closeForTests();
+      dir.deleteSync(recursive: true);
+    }
+  });
+
+  test('migration moves deleted SMS tombstones into the status column',
+      () async {
+    final dir = Directory.systemTemp.createTempSync('mypocket-sms-deleted-');
+    final path = '${dir.path}/data.db';
+    final db = sqlite3.open(path);
+    db.execute(
+        'CREATE TABLE sms_messages (id TEXT PRIMARY KEY, sender TEXT NOT NULL, body TEXT NOT NULL, received_at INTEGER NOT NULL, registered INTEGER NOT NULL DEFAULT 0)');
+    db.execute('CREATE TABLE deleted_sms (id TEXT PRIMARY KEY)');
+    db.execute("INSERT INTO deleted_sms VALUES ('deleted-id')");
+    db.close();
+    SmsStore.testPath = path;
+
+    try {
+      final deleted = await SmsStore().load(status: SmsStatus.deleted);
+      expect(deleted.single.id, 'deleted-id');
+      expect(deleted.single.status, SmsStatus.deleted);
+      await SmsStore().save([
+        StoredSms('deleted-id', 'bank', 'message', DateTime(2026)),
+      ]);
+      expect(await SmsStore().load(), isEmpty);
     } finally {
       await SmsStore.closeForTests();
       dir.deleteSync(recursive: true);

@@ -13,6 +13,12 @@ class FamilyStore {
 
   static Database? _db;
 
+  static Future<void> closeForTests() async {
+    _db?.close();
+    _db = null;
+    testPath = null;
+  }
+
   Future<Database> get database async {
     if (_db != null) return _db!;
 

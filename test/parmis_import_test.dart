@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'package:mypocket/data/sms_store.dart';
 import 'package:mypocket/services/parmis_import.dart';
 import 'package:mypocket/services/sms_patterns.dart';
 import 'package:mypocket/models/entry.dart';
@@ -65,7 +66,7 @@ void main() {
       expect(plan.smsMessages.single.id, startsWith('parmis-sms:7:'));
       expect(plan.smsMessages.single.sender, 'بانک نمونه');
       expect(plan.smsMessages.single.body, 'واریز ۱۰۰۰ ریال');
-      expect(plan.smsMessages.single.registered, isTrue);
+      expect(plan.smsMessages.single.status, SmsStatus.registered);
       expect(plan.smsMessages.single.received,
           Jalali(1405, 8, 11, 7, 13).toDateTime());
     } finally {
@@ -91,13 +92,16 @@ void main() {
     db.close();
     try {
       final plan = ParmisImporter().inspect(path, ParmisUnit.rial);
-      expect(plan.smsMessages.firstWhere((sms) => sms.body == 'ثبت‌شده').registered,
-          isTrue);
+      expect(
+          plan.smsMessages
+              .firstWhere((sms) => sms.body == 'ثبت‌شده')
+              .status,
+          SmsStatus.registered);
       expect(
           plan.smsMessages
               .firstWhere((sms) => sms.body == 'ثبت‌نشده')
-              .registered,
-          isFalse);
+              .status,
+          SmsStatus.pending);
     } finally {
       dir.deleteSync(recursive: true);
     }

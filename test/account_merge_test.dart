@@ -4,6 +4,8 @@ import 'package:mypocket/data/account_store.dart';
 import 'package:mypocket/data/entry_store.dart';
 import 'package:mypocket/data/fiscal_store.dart';
 import 'package:mypocket/data/bank_observation_store.dart';
+import 'package:mypocket/data/family_store.dart';
+import 'package:mypocket/data/sms_store.dart';
 import 'package:mypocket/models/finance_account.dart';
 import 'package:mypocket/models/entry.dart';
 import 'package:mypocket/models/fiscal_year.dart';
@@ -14,9 +16,21 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    AccountStore.testPath = ':memory:';
+    EntryStore.testPath = ':memory:';
+    FiscalStore.testPath = ':memory:';
+    FamilyStore.testPath = ':memory:';
     BankObservationStore.testPath = ':memory:';
+    SmsStore.testPath = ':memory:';
   });
-  tearDown(() async => BankObservationStore.closeForTests());
+  tearDown(() async {
+    await AccountStore.closeForTests();
+    await EntryStore.closeForTests();
+    await FiscalStore.closeForTests();
+    await FamilyStore.closeForTests();
+    await BankObservationStore.closeForTests();
+    await SmsStore.closeForTests();
+  });
 
   test('merge moves entries and preserves historical observations and openings',
       () async {

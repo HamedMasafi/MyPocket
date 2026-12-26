@@ -547,7 +547,9 @@ class ParmisImporter {
                   : row['imported_sender']?.toString() ?? '',
               row['imported_body']?.toString() ?? '',
               storedReceived,
-              registered: status ?? true,
+              status: (status ?? true)
+                  ? SmsStatus.registered
+                  : SmsStatus.pending,
             ));
           }
           if (missingSmsDate) {

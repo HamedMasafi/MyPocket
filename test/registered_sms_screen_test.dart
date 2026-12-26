@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mypocket/data/entry_store.dart';
 import 'package:mypocket/data/sms_store.dart';
 import 'package:mypocket/screens/registered_sms_screen.dart';
 
@@ -9,10 +10,11 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    EntryStore.testPath = ':memory:';
     SmsStore.testPath = ':memory:';
   });
-
   tearDown(() async {
+    await EntryStore.closeForTests();
     await SmsStore.closeForTests();
   });
 
@@ -20,7 +22,7 @@ void main() {
     await SmsStore().save([
       StoredSms('parmis-sms:7:1', 'بانک نمونه', 'واریز ۱۰۰۰ ریال',
           DateTime(2026, 1, 2),
-          registered: true),
+          status: SmsStatus.registered),
     ]);
 
     await tester.pumpWidget(const MaterialApp(home: RegisteredSmsScreen()));
