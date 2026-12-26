@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypocket/models/entry.dart';
 import 'package:mypocket/screens/transaction_pickers.dart';
+import 'package:mypocket/services/persian_calendar.dart';
 
 void main() {
   test('transaction retains accounts and multiple members', () {
@@ -56,7 +57,7 @@ void main() {
     expect(result, 42);
   });
 
-  testWidgets('Jalali tumbler returns initial date and time', (tester) async {
+  testWidgets('Jalali tumbler returns date without time', (tester) async {
     DateTime? result;
     final initial = DateTime(2026, 12, 20, 7, 13);
     await tester.pumpWidget(MaterialApp(
@@ -70,8 +71,16 @@ void main() {
                 child: const Text('open')))));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    expect(find.text('ساعت'), findsNothing);
+    expect(find.text('دقیقه'), findsNothing);
     await tester.tap(find.text('تأیید'));
     await tester.pumpAndSettle();
-    expect(result, initial);
+    expect(result, DateTime(2026, 12, 20));
+  });
+
+  test('date range helpers set start and end of day', () {
+    final date = DateTime(2026, 12, 20, 7, 13, 45);
+    expect(startOfDay(date), DateTime(2026, 12, 20));
+    expect(endOfDay(date), DateTime(2026, 12, 20, 23, 59, 59));
   });
 }

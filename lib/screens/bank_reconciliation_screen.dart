@@ -336,7 +336,9 @@ class _ObservationDialogState extends State<ObservationDialog> {
   Future<void> pick() async {
     final d = await showDialog<DateTime>(
         context: context, builder: (_) => JalaliTumbler(initial: at));
-    if (d != null && mounted) setState(() => at = d);
+    if (d != null && mounted)
+      setState(() => at = DateTime(d.year, d.month, d.day, at.hour, at.minute,
+          at.second, at.millisecond, at.microsecond));
   }
 
   void submit() {

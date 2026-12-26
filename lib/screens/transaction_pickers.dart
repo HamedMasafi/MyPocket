@@ -174,7 +174,7 @@ class JalaliTumbler extends StatefulWidget {
 }
 
 class _JalaliTumblerState extends State<JalaliTumbler> {
-  late int year, month, day, hour, minute;
+  late int year, month, day;
   static const firstYear = 1200;
   static const lastYear = 1600;
   static const months = [
@@ -198,8 +198,6 @@ class _JalaliTumblerState extends State<JalaliTumbler> {
     year = j.year.clamp(firstYear, lastYear);
     month = j.month;
     day = j.day;
-    hour = widget.initial.hour;
-    minute = widget.initial.minute;
   }
 
   int get days => Jalali(year, month, 1).monthLength;
@@ -229,7 +227,7 @@ class _JalaliTumblerState extends State<JalaliTumbler> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('تاریخ و زمان شمسی'),
+        title: const Text('انتخاب تاریخ شمسی'),
         content: SizedBox(
             width: 460,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -245,12 +243,6 @@ class _JalaliTumblerState extends State<JalaliTumbler> {
                     (i) => (firstYear + i).toString(),
                     (i) => updateDate(() => year = firstYear + i)),
               ]),
-              Row(children: [
-                wheel('ساعت', hour, 24, (i) => i.toString().padLeft(2, '0'),
-                    (i) => setState(() => hour = i)),
-                wheel('دقیقه', minute, 60, (i) => i.toString().padLeft(2, '0'),
-                    (i) => setState(() => minute = i)),
-              ]),
             ])),
         actions: [
           TextButton(
@@ -259,8 +251,7 @@ class _JalaliTumblerState extends State<JalaliTumbler> {
           FilledButton(
               onPressed: () {
                 final g = Jalali(year, month, day).toDateTime();
-                Navigator.pop(
-                    context, DateTime(g.year, g.month, g.day, hour, minute));
+                Navigator.pop(context, DateTime(g.year, g.month, g.day));
               },
               child: const Text('تأیید')),
         ],

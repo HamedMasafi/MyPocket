@@ -88,16 +88,11 @@ class _IncomeExpenseScreenState extends State<IncomeExpenseScreen> {
     if (value == null || !mounted) return;
     setState(() {
       if (first) {
-        start = value;
-        if (end.isBefore(start)) {
-          end = DateTime(value.year, value.month, value.day, 23, 59, 59);
-        }
+        start = startOfDay(value);
+        if (end.isBefore(start)) end = endOfDay(value);
       } else {
-        end = DateTime(
-            value.year, value.month, value.day, value.hour, value.minute, 59);
-        if (start.isAfter(end)) {
-          start = DateTime(value.year, value.month, value.day);
-        }
+        end = endOfDay(value);
+        if (start.isAfter(end)) start = startOfDay(value);
       }
     });
   }
@@ -245,16 +240,11 @@ class _AccountReportScreenState extends State<AccountReportScreen> {
     if (date == null || !mounted) return;
     setState(() {
       if (first) {
-        start = date;
-        if (end.isBefore(start)) {
-          end = DateTime(date.year, date.month, date.day, 23, 59, 59);
-        }
+        start = startOfDay(date);
+        if (end.isBefore(start)) end = endOfDay(date);
       } else {
-        end = DateTime(
-            date.year, date.month, date.day, date.hour, date.minute, 59);
-        if (start.isAfter(end)) {
-          start = DateTime(date.year, date.month, date.day);
-        }
+        end = endOfDay(date);
+        if (start.isAfter(end)) start = startOfDay(date);
       }
     });
   }

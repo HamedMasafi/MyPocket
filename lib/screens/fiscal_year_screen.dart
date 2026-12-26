@@ -155,9 +155,9 @@ class _FiscalYearDialogState extends State<FiscalYearDialog> {
     if (d != null && mounted)
       setState(() {
         if (first) {
-          start = DateTime(d.year, d.month, d.day);
+          start = startOfDay(d);
         } else {
-          end = DateTime(d.year, d.month, d.day, 23, 59, 59);
+          end = endOfDay(d);
         }
       });
   }

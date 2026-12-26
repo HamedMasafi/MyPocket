@@ -97,7 +97,10 @@ class _ImportBankBalancesScreenState extends State<ImportBankBalancesScreen> {
           error = 'زمان مانده باید در سال انتخاب‌شده و حداکثر تا اکنون باشد.');
       return;
     }
-    changePeriod(year, date);
+    changePeriod(
+        year,
+        DateTime(date.year, date.month, date.day, at.hour, at.minute, at.second,
+            at.millisecond, at.microsecond));
   }
 
   void submit() {

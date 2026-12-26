@@ -240,7 +240,15 @@ class _TransactionScreenState extends State<TransactionScreen> {
                                   builder: (_) => JalaliTumbler(initial: date),
                                 );
                                 if (mounted && value != null)
-                                  setState(() => date = value);
+                                  setState(() => date = DateTime(
+                                      value.year,
+                                      value.month,
+                                      value.day,
+                                      date.hour,
+                                      date.minute,
+                                      date.second,
+                                      date.millisecond,
+                                      date.microsecond));
                               },
                             ),
                             PocketField(

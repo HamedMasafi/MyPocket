@@ -91,10 +91,9 @@ class _BankSmsScreenState extends State<BankSmsScreen> {
                             if (d != null && context.mounted)
                               update(() {
                                 if (first) {
-                                  from = d;
+                                  from = startOfDay(d);
                                 } else {
-                                  until = DateTime(d.year, d.month, d.day,
-                                      d.hour, d.minute, 59);
+                                  until = endOfDay(d);
                                 }
                               });
                           }),

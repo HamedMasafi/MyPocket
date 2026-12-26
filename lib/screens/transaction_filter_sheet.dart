@@ -42,21 +42,16 @@ class _TransactionFilterSheetState extends State<TransactionFilterSheet> {
   }
 
   Future<void> pickDate(bool first) async {
-    final now = DateTime.now();
-    final defaultDate = first
-        ? DateTime(now.year, now.month, now.day)
-        : DateTime(now.year, now.month, now.day, 23, 59, 59);
     final date = await showDialog<DateTime>(
         context: context,
         builder: (_) =>
-            JalaliTumbler(initial: (first ? start : end) ?? defaultDate));
+            JalaliTumbler(initial: (first ? start : end) ?? DateTime.now()));
     if (date != null && mounted)
       setState(() {
         if (first) {
-          start = date;
+          start = startOfDay(date);
         } else {
-          end = DateTime(
-              date.year, date.month, date.day, date.hour, date.minute, 59);
+          end = endOfDay(date);
         }
       });
   }
