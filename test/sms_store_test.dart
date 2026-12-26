@@ -3,6 +3,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mypocket/data/sms_store.dart';
+import 'package:mypocket/models/entry.dart';
 import 'package:mypocket/services/bank_inbox.dart';
 
 void main() {
@@ -78,8 +79,8 @@ void main() {
     ]);
 
     final pending = await SmsStore().load(status: SmsStatus.pending);
-    final counts = await SmsStore().counts(
-        since: DateTime(2026, 1, 2), status: SmsStatus.pending);
+    final counts = await SmsStore()
+        .counts(since: DateTime(2026, 1, 2), status: SmsStatus.pending);
 
     expect(pending.map((sms) => sms.id), ['pending']);
     expect(counts.total, 1);
@@ -98,6 +99,36 @@ void main() {
         excludedIds: {'linked'});
 
     expect(counts.total, 1);
+  });
+
+  test('pending counts only count bank SMS not linked to entries', () async {
+    final today = DateTime(2026, 1, 2, 12);
+    await SmsStore().save([
+      StoredSms('bank-today', '300087641', 'بلو برداشت پول 2,000 ریال', today),
+      StoredSms('bank-old', '300087641', 'بلو برداشت پول 5,000 ریال',
+          DateTime(2026, 1, 1, 9)),
+      StoredSms('promo', '1000', 'تخفیف ویژه فروشگاه', today),
+      StoredSms('registered', '300087641', 'بلو برداشت پول 9,000 ریال', today,
+          status: SmsStatus.registered),
+      StoredSms('android-sms:linked:1', '300087641',
+          'بلو برداشت پول 3,000 ریال', today),
+      StoredSms('future', '300087641', 'بلو برداشت پول 4,000 ریال',
+          DateTime(2026, 1, 3, 8)),
+    ]);
+    final entry = Entry(
+        id: 'e1',
+        kind: EntryKind.expense,
+        amount: 300,
+        category: 'خرید',
+        note: '',
+        date: today,
+        smsId: 'android-sms:linked:1');
+
+    final counts = await BankInbox()
+        .pendingCounts([entry], now: today.add(const Duration(hours: 1)));
+
+    expect(counts.total, 2);
+    expect(counts.today, 1);
   });
 
   test('migration treats existing Parmis messages as registered', () async {

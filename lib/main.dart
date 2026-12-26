@@ -11,12 +11,12 @@ import 'package:material_ui/material_ui.dart';
 import 'data/account_store.dart';
 import 'data/entry_store.dart';
 import 'data/fiscal_store.dart';
-import 'data/sms_store.dart';
 import 'models/entry.dart';
 import 'models/finance_account.dart';
 import 'screens/settings_screen.dart';
 import 'screens/transactions_list_screen.dart';
 import 'screens/transaction_screen.dart';
+import 'services/bank_inbox.dart';
 import 'services/dashboard.dart';
 
 String formatRial(int rial) => displayToman(rial);
@@ -81,15 +81,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (checkingSms) return;
     checkingSms = true;
     try {
-      final now = DateTime.now();
-      final counts = await SmsStore()
-          .counts(
-              since: DateTime(now.year, now.month, now.day),
-              status: SmsStatus.pending,
-              excludedIds: {
-                for (final entry in entries ?? this.entries)
-                  if (entry.smsId != null) entry.smsId!
-              });
+      final counts = await BankInbox().pendingCounts(entries ?? this.entries);
       if (mounted)
         setState(() {
           storedSms = counts.total;

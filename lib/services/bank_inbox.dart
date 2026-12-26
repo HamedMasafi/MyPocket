@@ -83,6 +83,25 @@ class BankInbox {
     ], entries, _patterns!);
   }
 
+  /// Counts the pending bank messages that are not linked to any entry: the
+  /// same messages [pending] returns for the processing screen. Non-bank
+  /// messages stored from the device inbox are not counted.
+  Future<({int total, int today})> pendingCounts(List<Entry> entries,
+      {DateTime? now}) async {
+    final current = now ?? DateTime.now();
+    final start = DateTime(current.year, current.month, current.day);
+    final end = start.add(const Duration(days: 1));
+    final messages = (await pending(entries))
+        .where((message) => !message.received.isAfter(current))
+        .toList();
+    return (
+      total: messages.length,
+      today: messages
+          .where((m) => !m.received.isBefore(start) && m.received.isBefore(end))
+          .length,
+    );
+  }
+
   Future<bool> importFromDevice(
       {DateTime? start, DateTime? end, bool requestPermission = false}) async {
     if (!supported || !await permission(request: requestPermission)) {
