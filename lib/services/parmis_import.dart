@@ -571,10 +571,11 @@ class ParmisImporter {
     }
   }
 
-  Future<void> apply(ParmisPlan plan) async {
+  Future<void> apply(ParmisPlan plan, {bool importSms = true}) async {
     // Import replaces the complete local dataset.
     await BackupService().replace(plan.accounts, plan.members, plan.entries,
         years: plan.years, observations: plan.observations, newDataset: true);
-    if (plan.hasSmsTable) await SmsStore().replaceAll(plan.smsMessages);
+    // Only import SMS if user confirms (to prevent duplication when reading from device)
+    if (importSms && plan.hasSmsTable) await SmsStore().replaceAll(plan.smsMessages);
   }
 }
