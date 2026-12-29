@@ -33,7 +33,7 @@ String? bankLogoKey(String? name) {
   String normalized(String s) => s
       .replaceAll('ي', 'ی')
       .replaceAll('ك', 'ک')
-      .replaceAll(RegExp(r'[\s‌_-]'), '')
+      .replaceAll(RegExp(r'[\\s‌_-]'), '')
       .replaceAll('بانک', '')
       .trim();
   final n = normalized(name);
@@ -45,6 +45,21 @@ String? bankLogoKey(String? name) {
   }
   if (n.contains('مهرایران') || n == 'مهر') return 'mehr';
   return null;
+}
+
+String bankImageKey(String? bankName) {
+  if (bankName == null || bankName.isEmpty) return 'mellat';
+  final lower = bankName.toLowerCase().replaceAll('بانک', '').trim();
+  // Direct filename match first - look up by catalog value
+  for (final entry in bankCatalog.entries) {
+    final candidate = entry.value.toString().toLowerCase();
+    if (candidate == lower || lower.contains(candidate) || candidate.contains(lower)) {
+      // Return the catalog key which maps to assets/cards/KEY.png
+      return entry.key;
+    }
+  }
+  // Fallback: try direct name mapping
+  return 'mellat';
 }
 
 String smsCatalogKey(String id) => id == 'khavar' ? 'khavarmiane' : id;

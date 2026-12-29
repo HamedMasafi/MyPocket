@@ -5,6 +5,7 @@ import '../services/card_share_image.dart';
 import '../services/pocket_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import '../services/bank_catalog.dart';
 import '../data/account_store.dart';
 import '../models/finance_account.dart';
 import 'account_avatar.dart';

@@ -1,0 +1,819 @@
+{
+    "ansar": {
+        "cardNumberY": 14,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "ansar",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": -29.40234375,
+            "y": 68.203125
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "arman": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "arman",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "ayandeh": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "ayandeh",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "blu": {
+        "cardNumberY": 191,
+        "cardPos": {
+            "x": 0,
+            "y": 185.6015625
+        },
+        "name": "blu",
+        "numberRows": 4,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 294.80078125
+        },
+        "ownerY": 0,
+        "persianName": "بلوبانک",
+        "textColor": "#000000"
+    },
+    "day": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "day",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "eghtesadnovin": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "eghtesadnovin",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "اقتصاد نوین",
+        "textColor": "#000000"
+    },
+    "example_bank": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "example_bank",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "fardabank": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "fardabank",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "فردا",
+        "textColor": "#000000"
+    },
+    "gardeshgari": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 131.00390625
+        },
+        "name": "gardeshgari",
+        "numberRows": 1,
+        "ownerAlign": "Center",
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 174.40234375
+        },
+        "ownerY": 0,
+        "persianName": "گردشگری",
+        "textColor": "#000000"
+    },
+    "ghavamin": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "ghavamin",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "hekmat": {
+        "cardNumberY": 150,
+        "cardPos": {
+            "x": 0,
+            "y": 136.59765625
+        },
+        "name": "hekmat",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 173
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "hslHue": -1,
+            "hslLightness": 0,
+            "hslSaturation": 0,
+            "hsvHue": -1,
+            "hsvSaturation": 0,
+            "hsvValue": 0,
+            "r": 0,
+            "valid": true
+        }
+    },
+    "iran_card": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "iran_card",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "iranzamin": {
+        "cardNumberY": 91,
+        "cardPos": {
+            "x": 0,
+            "y": 89
+        },
+        "name": "iranzamin",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 149.19921875
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "hslHue": -1,
+            "hslLightness": 0,
+            "hslSaturation": 0,
+            "hsvHue": -1,
+            "hsvSaturation": 0,
+            "hsvValue": 0,
+            "r": 0,
+            "valid": true
+        }
+    },
+    "karafarin": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "karafarin",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "کارآفرین",
+        "textColor": "#000000"
+    },
+    "karafarin_omid": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "karafarin_omid",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "keshavarzi": {
+        "cardNumberY": 117,
+        "cardPos": {
+            "x": 0,
+            "y": 116.99609375
+        },
+        "name": "keshavarzi",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 174.3984375
+        },
+        "ownerY": 0,
+        "persianName": "کشاورزی",
+        "textColor": {
+            "a": 1,
+            "b": 0,
+            "g": 0,
+            "hslHue": -1,
+            "hslLightness": 0,
+            "hslSaturation": 0,
+            "hsvHue": -1,
+            "hsvSaturation": 0,
+            "hsvValue": 0,
+            "r": 0,
+            "valid": true
+        }
+    },
+    "khavar": {
+        "cardNumberY": 100,
+        "cardPos": {
+            "x": 0,
+            "y": 96.00390625
+        },
+        "name": "khavar",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 161.80078125
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "kosar": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "kosar",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "markazi": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "markazi",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "maskan": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 103.00390625
+        },
+        "name": "maskan",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 171.59765625
+        },
+        "ownerY": 0,
+        "persianName": "مسکن",
+        "textColor": "#000000"
+    },
+    "mehr": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 91.80078125
+        },
+        "name": "mehr",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 156.19921875
+        },
+        "ownerY": 0,
+        "persianName": "قرض الحسنه مهرایران",
+        "textColor": "#000000"
+    },
+    "mehreghtesad": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "mehreghtesad",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "melal": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "melal",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "mellat": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 103
+        },
+        "name": "mellat",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 171.6015625
+        },
+        "ownerY": 0,
+        "persianName": "ملت",
+        "textColor": "#000000"
+    },
+    "melli": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 119.796875
+        },
+        "name": "melli",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 178.6015625
+        },
+        "ownerY": 0,
+        "persianName": "ملی",
+        "textColor": "#000000"
+    },
+    "noor": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "noor",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "parsian": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 150.6015625
+        },
+        "name": "parsian",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 97.3984375
+        },
+        "ownerY": 0,
+        "persianName": "پارسیان",
+        "textColor": "#000000"
+    },
+    "pasargad": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 138
+        },
+        "name": "pasargad",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 96
+        },
+        "ownerY": 0,
+        "persianName": "پاسارگاد",
+        "textColor": {
+            "a": 1,
+            "b": 1,
+            "g": 1,
+            "hslHue": -1,
+            "hslLightness": 1,
+            "hslSaturation": 0,
+            "hsvHue": -1,
+            "hsvSaturation": 0,
+            "hsvValue": 1,
+            "r": 1,
+            "valid": true
+        }
+    },
+    "pod": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "pod",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "سرزمین هوشمند پاد",
+        "textColor": "#000000"
+    },
+    "postbank": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "postbank",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "پست بانک",
+        "textColor": "#000000"
+    },
+    "qard_alhasaneh": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "qard_alhasaneh",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "rasekhoun": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "rasekhoun",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "refah": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 132.3984375
+        },
+        "name": "refah",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 180
+        },
+        "ownerY": 0,
+        "persianName": "رفاه",
+        "textColor": "#000000"
+    },
+    "resalat": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "resalat",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "قرض الحسنه رسالت",
+        "textColor": "#000000"
+    },
+    "saderat": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 129.59765625
+        },
+        "name": "saderat",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 173
+        },
+        "ownerY": 0,
+        "persianName": "صادرات",
+        "textColor": "#000000"
+    },
+    "saman": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 91.796875
+        },
+        "name": "saman",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 180
+        },
+        "ownerY": 0,
+        "persianName": "سامان",
+        "textColor": "#000000"
+    },
+    "samen": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "samen",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "sanatomadan": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "sanatomadan",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "صنعت و معدن",
+        "textColor": "#000000"
+    },
+    "sarmayeh": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "sarmayeh",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "sepah": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "sepah",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "سپه",
+        "textColor": "#000000"
+    },
+    "shahr": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "shahr",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "شهر",
+        "textColor": "#000000"
+    },
+    "sina": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "sina",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "سینا",
+        "textColor": "#000000"
+    },
+    "taavoni": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "taavoni",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "tejarat": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "tejarat",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "تجارت",
+        "textColor": "#000000"
+    },
+    "tejarat_top": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "tejarat_top",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "tosee": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "tosee",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "توسعه",
+        "textColor": "#000000"
+    },
+    "tosee_credit": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "tosee_credit",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    },
+    "tosee_taavon": {
+        "cardNumberY": 110,
+        "cardPos": {
+            "x": 0,
+            "y": 110
+        },
+        "name": "tosee_taavon",
+        "numberRows": 1,
+        "ownerLabelPos": {
+            "x": 0,
+            "y": 110
+        },
+        "ownerY": 0,
+        "persianName": "",
+        "textColor": "#000000"
+    }
+}

@@ -1,0 +1,276 @@
+{
+  "banks": [
+    {
+      "id": 2154,
+      "name": "بلوبانک",
+      "card_file": "blu.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 54,
+        "y": 19
+      },
+      "account_holder_example": "حساب بلوبانک",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 8270,
+      "name": "گردشگری",
+      "card_file": "gardeshgari.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 50,
+        "y": 15
+      },
+      "account_holder_example": "حساب گردشگری",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 4301,
+      "name": "کشاورزی",
+      "card_file": "keshavarzi.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 41,
+        "y": 36
+      },
+      "account_holder_example": "حساب کشاورزی",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 3571,
+      "name": "مسکن",
+      "card_file": "maskan.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 31,
+        "y": 36
+      },
+      "account_holder_example": "حساب مسکن",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 2905,
+      "name": "قرض الحسنه مهرايران",
+      "card_file": "mehr.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 45,
+        "y": 40
+      },
+      "account_holder_example": "حساب قرض الحسنه مهرايران",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 5998,
+      "name": "ملت",
+      "card_file": "mellat.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 58,
+        "y": 23
+      },
+      "account_holder_example": "حساب ملت",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 1301,
+      "name": "ملی",
+      "card_file": "melli.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 41,
+        "y": 36
+      },
+      "account_holder_example": "حساب ملی",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 8010,
+      "name": "پارسیان",
+      "card_file": "parsian.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 30,
+        "y": 25
+      },
+      "account_holder_example": "حساب پارسیان",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 5535,
+      "name": "پاسارگاد",
+      "card_file": "pasargad.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 35,
+        "y": 20
+      },
+      "account_holder_example": "حساب پاسارگاد",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 1443,
+      "name": "رفاه",
+      "card_file": "refah.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 23,
+        "y": 38
+      },
+      "account_holder_example": "حساب رفاه",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 2761,
+      "name": "صادرات",
+      "card_file": "saderat.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 21,
+        "y": 26
+      },
+      "account_holder_example": "حساب صادرات",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 324,
+      "name": "سامان",
+      "card_file": "saman.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 24,
+        "y": 39
+      },
+      "account_holder_example": "حساب سامان",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 5457,
+      "name": "سپه",
+      "card_file": "sepah.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 37,
+        "y": 32
+      },
+      "account_holder_example": "حساب سپه",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 9413,
+      "name": "شهر",
+      "card_file": "shahr.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 33,
+        "y": 38
+      },
+      "account_holder_example": "حساب شهر",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 2388,
+      "name": "سینا",
+      "card_file": "sina.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 48,
+        "y": 33
+      },
+      "account_holder_example": "حساب سینا",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 4760,
+      "name": "تجارت",
+      "card_file": "tejarat.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 20,
+        "y": 15
+      },
+      "account_holder_example": "حساب تجارت",
+      "text_color": "#FFFFFF"
+    },
+    {
+      "id": 4805,
+      "name": "توسعه",
+      "card_file": "tosee.png",
+      "logo_file": "",
+      "card_dimensions": {
+        "width": 250,
+        "height": 350
+      },
+      "card_position": {
+        "x": 25,
+        "y": 20
+      },
+      "account_holder_example": "حساب توسعه",
+      "text_color": "#FFFFFF"
+    }
+  ]
+}
